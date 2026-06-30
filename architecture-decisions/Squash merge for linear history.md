@@ -1,5 +1,3 @@
-# Squash merge for linear history
-
 ## Decision
 Use GitHub's "Require linear history" branch protection rule to disable merge commits on `main`.
 Merge all pull requests into `main` via squash merge.

@@ -1,5 +1,3 @@
-# Single page app with query parameters encoded in URL
-
 ## Decision
 - Build the frontend as a Single Page Application (SPA) using React Router v6.
 - Encode query parameters in the URL.
