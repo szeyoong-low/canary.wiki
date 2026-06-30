@@ -1,4 +1,4 @@
-# Separate frontend and backend instead of Next.js
+# Separate frontend and backend
 
 ## Decision
 Instead of having Next.js handle both frontend routing and backend API routes, they will be kept separate.
