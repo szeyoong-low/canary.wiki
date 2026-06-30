@@ -22,3 +22,4 @@ This is a full-stack web application with an AI agent orchestration layer.
 - [FastAPI as backend framework](https://github.com/szeyoong-low/canary/wiki/FastAPI-as-backend-framework)
 - [Polars for data processing](https://github.com/szeyoong-low/canary/wiki/Polars-for-data-processing)
 - [uv for Python dependency management](https://github.com/szeyoong-low/canary/wiki/uv-for-Python-dependency-management)
+- [React TypeScript as frontend framework](https://github.com/szeyoong-low/canary/wiki/React-TypeScript-as-frontend-framework)
