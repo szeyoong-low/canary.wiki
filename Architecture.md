@@ -21,3 +21,4 @@ This is a full-stack web application with an AI agent orchestration layer.
 ## Key decisions made
 - [Separate frontend and backend instead of Next.js](./architecture-decisions/separate-frontend-backend.md)
 - [Single page app with query parameters encoded in URL](./architecture-decisions/spa-over-mpa.md)
+- [Squash merge for linear history](./architecture-decisions/squash-merge-linear-history.md)
