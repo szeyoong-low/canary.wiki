@@ -1,5 +1,3 @@
-# ARCHITECTURE.md
-
 ## Deployment
 - Frontend: [Vercel](https://canary.markets)
 - Backend: [Railway](https://ccanary.markets/api/)
@@ -18,8 +16,6 @@ This is a full-stack web application with an AI agent orchestration layer.
 | CI/CD | Git on GitHub |
 
 ## Key decisions made
-- [Separate frontend and backend instead of Next.js](https://github.com/szeyoong-low/canary/wiki/separate-frontend-backend)
-- [Single page app with query parameters encoded in URL](https://github.com/szeyoong-low/canary/wiki/spa-over-mpa)
-- [Squash merge for linear history](https://github.com/szeyoong-low/canary/wiki/squash-merge-linear-history)
-
-[ADR template](https://github.com/szeyoong-low/canary/wiki/ADR-template)
+- [Separate frontend and backend instead of Next.js](https://github.com/szeyoong-low/canary/wiki/Separate-frontend-and-backend)
+- [Single page app with query parameters encoded in URL](https://github.com/szeyoong-low/canary/wiki/Single-page-app-with-URL-query-parameters)
+- [Squash merge for linear history](https://github.com/szeyoong-low/canary/wiki/Squash-merge-for-linear-history)
