@@ -17,3 +17,6 @@ This is a full-stack web application with an AI agent orchestration layer.
 | Deployment | Vercel (frontend), Railway (backend) |
 | Package manager | npm (frontend), uv (backend) |
 | CI/CD | Git on GitHub |
+
+## Key decisions made
+- [Separate frontend and backend instead of Next.js](./architecture-decisions/separate-frontend-backend.md)
