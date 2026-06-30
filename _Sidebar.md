@@ -1,1 +1,1 @@
-[Architecture](/Architecture.md)
+[Architecture](Architecture.md)
