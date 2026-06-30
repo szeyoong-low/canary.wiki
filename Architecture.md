@@ -23,3 +23,4 @@ This is a full-stack web application with an AI agent orchestration layer.
 - [Polars for data processing](https://github.com/szeyoong-low/canary/wiki/Polars-for-data-processing)
 - [uv for Python dependency management](https://github.com/szeyoong-low/canary/wiki/uv-for-Python-dependency-management)
 - [React TypeScript as frontend framework](https://github.com/szeyoong-low/canary/wiki/React-TypeScript-as-frontend-framework)
+- [Dockerfiles for deployment config](https://github.com/szeyoong-low/canary/wiki/Dockerfiles-for-deployment-config)
