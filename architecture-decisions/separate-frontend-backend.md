@@ -4,7 +4,7 @@
 Instead of having Next.js handle both frontend routing and backend API routes, they will be kept separate.
 
 ## Context
-The frontend is a [single-page app](spa-over-mpa.md) that only displays a dashboard.
+The frontend is a [single-page app](https://github.com/szeyoong-low/canary/wiki/spa-over-mpa) that only displays a dashboard.
 The backend runs data pipelines and agent orchestration.
 
 ## Reasoning

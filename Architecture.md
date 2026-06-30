@@ -1,5 +1,4 @@
 # ARCHITECTURE.md
-For decision rationale see [Architecture decisions](./architecture-decisions/).
 
 ## Deployment
 - Frontend: [Vercel](https://canary.markets)
@@ -19,6 +18,8 @@ This is a full-stack web application with an AI agent orchestration layer.
 | CI/CD | Git on GitHub |
 
 ## Key decisions made
-- [Separate frontend and backend instead of Next.js](./architecture-decisions/separate-frontend-backend.md)
-- [Single page app with query parameters encoded in URL](./architecture-decisions/spa-over-mpa.md)
-- [Squash merge for linear history](./architecture-decisions/squash-merge-linear-history.md)
+- [Separate frontend and backend instead of Next.js](https://github.com/szeyoong-low/canary/wiki/separate-frontend-backend)
+- [Single page app with query parameters encoded in URL](https://github.com/szeyoong-low/canary/wiki/spa-over-mpa)
+- [Squash merge for linear history](https://github.com/szeyoong-low/canary/wiki/squash-merge-linear-history)
+
+[ADR template](https://github.com/szeyoong-low/canary/wiki/ADR-template)

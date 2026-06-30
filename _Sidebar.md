@@ -1,1 +1,1 @@
-[Architecture](Architecture.md)
+[Architecture](https://github.com/szeyoong-low/canary/wiki/Architecture)
