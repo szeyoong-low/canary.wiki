@@ -1,4 +1,4 @@
-# ADR-XXX — Title
+# Title
 
 ## Decision
 
@@ -18,4 +18,4 @@
 ## Revisit if
 
 
-## Additional information
+## Additional information and sources
