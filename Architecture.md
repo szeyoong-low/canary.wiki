@@ -25,3 +25,4 @@ This is a full-stack web application with an AI agent orchestration layer.
 - [React TypeScript as frontend framework](https://github.com/szeyoong-low/canary/wiki/React-TypeScript-as-frontend-framework)
 - [Dockerfiles for deployment config](https://github.com/szeyoong-low/canary/wiki/Dockerfiles-for-deployment-config)
 - [Subdomain for API](https://github.com/szeyoong-low/canary/wiki/Subdomain-for-API)
+- [GitHub Flow branch strategy](https://github.com/szeyoong-low/canary/wiki/GitHub-Flow-branch-strategy)
