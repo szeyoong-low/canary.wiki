@@ -2,15 +2,13 @@
 - Frontend: [Vercel](https://canary.markets)
 - Backend: [Railway](https://api.canary.markets)
 
-## Tech stack overview
-This is a full-stack web application with an AI agent orchestration layer.
- 
+## Tech stack 
 | Layer | Choice |
 |---|---|
 | Frontend | React (TypeScript), Vite, React Router, Apache ECharts, Tailwind CSS |
 | Backend | FastAPI, Python 3.12, httpx, asyncio, Postman, Pydantic |
 | Data sources | Financial Modelling Prep |
-| Data processing | polar |
+| Data processing | Polars |
 | Deployment | Vercel (frontend), Railway (backend), Dockerfile (config-as-code), Cloudflare (DNS host, proxying) |
 | Package manager | npm (frontend), uv (backend) |
 | CI/CD | Git on GitHub |
