@@ -11,7 +11,7 @@ This is a full-stack web application with an AI agent orchestration layer.
 | Backend | FastAPI, Python 3.12, httpx, asyncio, Postman, Pydantic |
 | Data sources | Financial Modelling Prep |
 | Data processing | polar |
-| Deployment | Vercel (frontend), Railway (backend) |
+| Deployment | Vercel (frontend), Railway (backend), Dockerfile (config-as-code) |
 | Package manager | npm (frontend), uv (backend) |
 | CI/CD | Git on GitHub |
 

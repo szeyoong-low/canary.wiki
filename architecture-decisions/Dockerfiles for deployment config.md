@@ -7,11 +7,12 @@ The dashboard showed that I had run out of credits. It was caused by a bug fix f
 Although the issue was resolved later, I realised that I need to make my deployments more portable in case a migration is needed.
 
 ## Reasoning
-The most platform-agnostic approach is by writing a Dockerfile for each service that platform-specific config files will become wrappers for.
-If I swap platforms, only these wrappers will have to change.
+The most platform-agnostic approach is by writing a Dockerfile for each service.
+Platform-specific config files will only be used if platform-specific options need to be set.
+If I swap platforms, only these will have to change.
 
 Avoiding use of the dashboard will give me full control over the entire deployment config without relying on platform-specific defaults.
 
-## Consequences/Changes needed
+## Changes needed
 - Rewrite Railway's `railway.toml` as a Dockerfile
-- Create a Dockerfile for Vercel
+- Create a config file for Vercel
