@@ -1,4 +1,7 @@
-## Welcome to the canary wiki page!
+Welcome to the wiki page for canary!
+
+## Services
+To find out what you can do with it, check [this](https://github.com/szeyoong-low/canary/wiki/Services) out.
 
 ## Architecture
 The frontend is hosted at [canary.markets](https://canary.markets), the backend at [api.canary.markets](https://api.canary.markets).
