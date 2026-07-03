@@ -9,9 +9,9 @@ The analysis that can be applied is limited to those supported by terminal, just
 
 It uses incoming HTTP requests to fetch data from an external API before manipulating it and returning a chart config.
 
+### Planned agent orchestration
 The vision is for an AI agent to handle the query lifecycle, so that free-text queries can be parsed into internal API requests.
 
-### Planned agent orchestration
 LangGraph is a framework for building stateful, multi-step AI workflows where each node is either an LLM call or a tool call (Python functions), and edges define the control flow between them. 
 
 - **Planner node:** LLM parses query and makes an internal API request

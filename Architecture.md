@@ -9,8 +9,8 @@
 - [Subdomain for API](https://github.com/szeyoong-low/canary/wiki/Subdomain-for-API)
 
 ## Data processing
-- [Load flexibly transform deterministically](https://github.com/szeyoong-low/canary/wiki/Load-flexibly-transform-deterministically)
 - [Polars for data processing](https://github.com/szeyoong-low/canary/wiki/Polars-for-data-processing)
+- [Load flexibly transform deterministically](https://github.com/szeyoong-low/canary/wiki/Load-flexibly-transform-deterministically)
 
 ## Deployment
 - [Dockerfiles for deployment config](https://github.com/szeyoong-low/canary/wiki/Dockerfiles-for-deployment-config)
