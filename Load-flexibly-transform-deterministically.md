@@ -65,9 +65,7 @@ Tools need to be more general and composable to improve scalability.
     - Pydantic is focused on type checking and semantic checking (start date must come before/on end date)
     - Endpoints use the lookup table to enforce that the client provided exactly the right variable arguments to be used in the loader
 - Loaders should become per data shape and convert responses into Polars dataframes
-- Establish two interfaces for the loaders and a per data shape transformer that takes a dictionary of parameters and a transformation recipe.
-    - Wide dataframe shape (i.e. `[index, <series>...]`). Wide dataframes work perfectly for Cartesian charts, but make it impossible for other chart types.
-    - Introduce a long dataframe shape (i.e. `<keys>..., <values>...`). This is a more scalable approach as we attempt to analyse multiple metrics or create non-series-based charts like sankeys and treemaps.
+- Establish interfaces for the loaders and a per data shape transformer that takes a dictionary of parameters and a transformation recipe. See [Uniform treatment of data shapes](https://github.com/szeyoong-low/canary/wiki/Uniform-treatment-of-data-shapes)
 - Introduce merging tools that do transformations on all loaded items as a whole
 - Compose transforms from verbs expressed as Polars expressions. There are two kinds of transforms:
     - Per-series applied at transform time, e.g. percentage change, rolling average, normalise
