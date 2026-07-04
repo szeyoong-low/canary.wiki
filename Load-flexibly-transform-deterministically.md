@@ -50,13 +50,13 @@ However, custom data transformers and output serialisers are still needed. An LL
 ### Restructuring of backend pipeline
 Tools need to be more general and composable to improve scalability.
 - **Fully general** - query model
-- **Per data shape** loader, transformer, merger 
+- **Per data shape (long vs wide)** - loader, transformer, merger 
 - **Per analysis type** (e.g. simple time series) - path handler
-- **Per router** - serialise, Echarts config
+- **Per router (e.g. Cartesian charts)** - serialise, Echarts config
 
 ### Changes needed
 - Each specific analysis is available at its dedicated endpoint, e.g. `/simple-time-series/capex-revenue-ratio?display=line&tickers=AMZN&tickers=MSFT&start=2021-01-01&end=2025-12-31&period=annual`
-- Routers group together analysis types with similar data shapes, e.g. line/bar charts vs treemap vs sankeys
+- Routers group analysis types with similar data shapes *and* schemas, e.g. line/bar charts vs treemap vs sankeys
 - Endpoints make no assumptions about what data they should fetch and which external API they are to use.
     - For example, the `simple-time-series` endpoint should handle all kinds of metrics e.g. capex-revenue ratio, bond yield spreads, stock price movements.
     - This can be achieved with a lookup table linking metrics with external APIs, endpoints, schemas, fields, etc. (see diagram). In the next phase, this will be replaced by the planner node equipped with an MCP client.
