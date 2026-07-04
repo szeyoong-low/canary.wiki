@@ -9,6 +9,7 @@ Polars is the new industry standard for data processing.
 It boasts many advantages over Pandas, including cleaner syntax and a massive speedup in query execution from parallelisation.
 But what drove me to switch is its superior type checking support.
 
+### Type stubs
 Consider the following code that attempts to call methods and functions on entries of a Pandas `DataFrame`.
 
 ```python
@@ -35,6 +36,11 @@ for timestamp, data in df_polar.iter_rows():
 This is because it provides great [type stubs](https://medium.com/virtuslab/pandas-stubs-how-we-enhanced-pandas-with-type-annotations-1f69ecf1519e) out of the box, which are Python files that furnish the types of untyped libraries for static type checker.
 
 While there is a [project](https://pypi.org/project/pandas-stubs/) to add type stubs to Pandas, it failed to work as expected. Furthermore, its documentation is non-existent and it risks having inconsistencies with the main library. Polars having it natively addresses both of these concerns.
+
+### Lazy execution
+Polars provides a [lazy API](https://docs.pola.rs/user-guide/lazy/) that allows evaluation to be delayed until it is needed.
+This allows the numerous queries in the data pipeline to be executed together, which allows Polars to perform more query optimisations.
+Lazy execution also allows schema errors to be spotted before queries are executed.
 
 ## Consequences
 It is no longer sensible to use the yfinance library which returns Pandas DataFrames and convert them to Polars.

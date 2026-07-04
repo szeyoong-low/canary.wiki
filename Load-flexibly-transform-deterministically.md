@@ -64,7 +64,7 @@ Tools need to be more general and composable to improve scalability.
     - Expand the model while setting sensible defaults and making fields optional
     - Pydantic is focused on type checking and semantic checking (start date must come before/on end date)
     - Endpoints use the lookup table to enforce that the client provided exactly the right variable arguments to be used in the loader
-- Loaders should become fully general and output Polars dataframes
+- Loaders should become fully general and output [Polars Lazyframes](https://github.com/szeyoong-low/canary/wiki/Polars-for-data-processing)
 - Establish interfaces for the loader and a per data shape transformer that takes a dictionary of parameters and a transformation recipe (see [Uniform treatment of data shapes](https://github.com/szeyoong-low/canary/wiki/Uniform-treatment-of-data-shapes)).
 - Introduce merging tools that do transformations on all loaded items as a whole
 - Compose transforms from verbs expressed as Polars expressions. There are two kinds of transforms:
@@ -93,17 +93,17 @@ flowchart TD
     path_handler -->|analysis type| transformer
     path_handler -->|analysis type| merge
     lookup_table -->|API, Endpoint, Schema, Fields to extract, Arguments needed| loader
-    transformer -->|List of Dataframes| merge
+    transformer -->|List of Lazyframes| merge
     lookup_table -->|Index/keys| merge
     lookup_table -->|Metadata| serialise
-    merge -->|Merged Dataframe| serialise
+    merge -->|Merged Lazyframe| serialise
     serialise -->|Echarts config JSON| echarts_model
     echarts_model -->|Echarts config JSON| frontend
 
     subgraph "Utility wrapper called per data item (sharing `async` client)"
         loader["Loader (general)"]
         transformer["Transformer (per data shape)"]
-        loader -->|Dataframe| transformer
+        loader -->|Lazyframe| transformer
     end
 ```
 
