@@ -14,6 +14,7 @@ The frontend is hosted at [canary.markets](https://canary.markets), the backend 
 | Deployment | Vercel (frontend), Railway (backend), Dockerfile (config-as-code), Cloudflare (DNS host, proxying) |
 | Package manager | npm (frontend), uv (backend) |
 | CI/CD | Git on GitHub |
+| Presentation | Mermaid |
 
 ### Design choices
 Read about how I made key design choices along the way [here](https://github.com/szeyoong-low/canary/wiki/Architecture).
