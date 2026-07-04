@@ -3,8 +3,8 @@ Make simplifying assumptions about the shape of data fetched from external APIs 
 
 ## Context
 [Load flexibly transform deterministically](https://github.com/szeyoong-low/canary/wiki/Load-flexibly-transform-deterministically) describes two broad dataframe shapes:
-- Wide (i.e. [index, <series>...])
-- Long (i.e. <keys>..., <values>...)
+- Wide (i.e. `[index, <series>...]`)
+- Long (i.e. `<keys>..., <values>...`)
 
 Wide dataframes work perfectly for Cartesian charts but make it impossible for other chart types. By [Introducing long dataframes](https://github.com/szeyoong-low/canary/issues/32), we can scale to analyse multiple metrics or create non-series-based charts like sankeys.
 
