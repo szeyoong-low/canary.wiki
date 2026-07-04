@@ -64,8 +64,8 @@ Tools need to be more general and composable to improve scalability.
     - Expand the model while setting sensible defaults and making fields optional
     - Pydantic is focused on type checking and semantic checking (start date must come before/on end date)
     - Endpoints use the lookup table to enforce that the client provided exactly the right variable arguments to be used in the loader
-- Loaders should become per data shape and convert responses into Polars dataframes
-- Establish interfaces for the loaders and a per data shape transformer that takes a dictionary of parameters and a transformation recipe. See [Uniform treatment of data shapes](https://github.com/szeyoong-low/canary/wiki/Uniform-treatment-of-data-shapes)
+- Loaders should become fully general and output Polars dataframes
+- Establish interfaces for the loader and a per data shape transformer that takes a dictionary of parameters and a transformation recipe (see [Uniform treatment of data shapes](https://github.com/szeyoong-low/canary/wiki/Uniform-treatment-of-data-shapes)).
 - Introduce merging tools that do transformations on all loaded items as a whole
 - Compose transforms from verbs expressed as Polars expressions. There are two kinds of transforms:
     - Per-series applied at transform time, e.g. percentage change, rolling average, normalise
