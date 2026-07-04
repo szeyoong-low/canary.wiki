@@ -49,8 +49,8 @@ However, custom data transformers and output serialisers are still needed. An LL
 ## Consequences
 ### Restructuring of backend pipeline
 Tools need to be more general and composable to improve scalability.
-- **Fully general** - query model
-- **Per data shape (long vs wide)** - loader, transformer, merger 
+- **Fully general** - query model, loader
+- **Per data shape (long vs wide)** - transformer, merger 
 - **Per analysis type** (e.g. simple time series) - path handler
 - **Per router (e.g. Cartesian charts)** - serialise, Echarts config
 
@@ -101,7 +101,7 @@ flowchart TD
     echarts_model -->|Echarts config JSON| frontend
 
     subgraph "Utility wrapper called per data item (sharing `async` client)"
-        loader["Loader (per data shape)"]
+        loader["Loader (general)"]
         transformer["Transformer (per data shape)"]
         loader -->|Dataframe| transformer
     end
