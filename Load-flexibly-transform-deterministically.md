@@ -96,7 +96,7 @@ flowchart TD
     transformer -->|List of Lazyframes| merge
     lookup_table -->|Index/keys| merge
     lookup_table -->|Metadata| serialise
-    merge -->|Merged LazyFrame| serialise
+    merge -->|Merged DataFrame| serialise
     serialise -->|Echarts config JSON| echarts_model
     echarts_model -->|Echarts config JSON| frontend
 
