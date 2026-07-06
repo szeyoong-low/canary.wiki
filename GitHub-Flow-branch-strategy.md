@@ -37,15 +37,13 @@ https://canary-.*-sy8lows-projects\.vercel\.app
 The `ALLOWED_ORIGINS` variable continues to hold the explicit whitelist for `localhost:5030` (dev) and the stable production URL.
 
 ### CI pipeline
-A GitHub Actions workflow must run on every pull request and report a status check. It runs:
+A GitHub Actions workflow must run on every pull request and report 3 status checks necessary for merging to `main`:
 - **Frontend:** TypeScript compiler check and ESLint
 - **Backend:** Ruff lint and format check
-- **Backend-deploy:** Successful deployment to Railway
-
-Merging to `main` is blocked until this check passes.
+- **Backend-deploy:** Preview deployment of backend
 
 ### Healthy deployment
-Vercel integrates with GitHub Actions, so a successful deployment becomes a reportable status check that can be required before merge.
+Vercel integrates with GitHub Actions, so a successful frontend preview deployment becomes a reportable status check that can be required before merge.
 
 ### Code scanning
 GitHub CodeQL and Dependabot are enabled on the repository to surface security vulnerabilities in code and dependencies respectively.
