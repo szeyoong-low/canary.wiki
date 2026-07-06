@@ -8,54 +8,7 @@ Make simplifying assumptions about the shape of data fetched from external APIs 
 
 Wide dataframes work perfectly for Cartesian charts but make it impossible for other chart types. By [Introducing long dataframes](https://github.com/szeyoong-low/canary/issues/32), we can scale to analyse multiple metrics or create non-series-based charts like sankeys.
 
-JSONs received from external APIs need to be loaded into Polars for transformation.
-
-A typical wide dataset. This can be directly converted into a Dataframe
-```json
-[
-	{
-		"symbol": "BTCUSD",
-		"name": "Bitcoin USD",
-		"price": 111416.49,
-		"changePercentage": 0.33705,
-		"change": 374.27,
-		"volume": 656809741,
-		"dayLow": 110715.73,
-		"dayHigh": 111929.37,
-		"yearHigh": 126198.07,
-		"yearLow": 66360.59,
-		"marketCap": 2200058868410,
-		"priceAvg50": 114156.7,
-		"priceAvg200": 108462.445,
-		"exchange": "CRYPTO",
-		"open": 111042.22,
-		"previousClose": 111042.22,
-		"timestamp": 1761407984
-	}
-]
-```
-
-A typical long dataset. The nested `data` field needs to be turned into a key-value pair
-```json
-[
-	{
-		"symbol": "AAPL",
-		"fiscalYear": 2024,
-		"period": "FY",
-		"reportedCurrency": null,
-		"date": "2024-09-28",
-		"data": {
-			"Mac": 29984000000,
-			"Service": 96169000000,
-			"Wearables, Home and Accessories": 37005000000,
-			"iPad": 26694000000,
-			"iPhone": 201183000000
-		}
-	},
-    ...
-]
-
-```
+JSONs received from external APIs need to be loaded into Polars for transformation. Refer to [sample data](https://github.com/szeyoong-low/canary/wiki/Sample-data)
 
 ## Reasoning
 - Since we are always getting JSONs, we can assume that the top level scalar fields are always independent and dependent variables, not values (as proposed by [Tidy Data](https://tidyr.tidyverse.org/articles/tidy-data.html#variables-are-stored-in-both-rows-and-columns)).
