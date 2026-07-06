@@ -16,4 +16,7 @@ Django added async support later and it remains patchy. Streaming responses requ
 
 The Python AI/ML ecosystem (LangGraph, Anthropic SDK, pandas) is written against asyncio.
 
-FastAPI also provides automatic OpenAPI docs, which I found to be immensely helpful for testing.
+FastAPI also provides many other benefits:
+- Automatic OpenAPI docs, which I found to be immensely helpful for testing endpoint design
+- Automatic Pydantic input and output validation
+- Dependency injection

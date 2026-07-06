@@ -8,7 +8,7 @@ The frontend is hosted at [canary.markets](https://canary.markets), the backend 
 | Layer | Choice |
 |---|---|
 | Frontend | React (TypeScript), Vite, React Router, Apache ECharts, Tailwind CSS |
-| Backend | FastAPI, Python 3.12, httpx, asyncio, Postman, Pydantic |
+| Backend | FastAPI, Python 3.12, httpx, asyncio, Pydantic, Postman (testing) |
 | Data sources | Financial Modelling Prep |
 | Data processing | Polars |
 | Deployment | Vercel (frontend), Railway (backend), Dockerfile (config-as-code), Cloudflare (DNS host, proxying) |
