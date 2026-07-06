@@ -19,11 +19,9 @@ Separate treatment allows us to make simplifying assumptions about the shape of 
 
 - Since we are always getting JSONs, we can assume that the top level scalar fields are always independent and dependent variables, not values (as proposed by [Tidy Data](https://tidyr.tidyverse.org/articles/tidy-data.html#variables-are-stored-in-both-rows-and-columns)).
 
-- We just need to turn any nested fields (converted by Polars into struct columns) into a key-value mapping using `unnest` and `unpivot`. If there's more than one nested field, we will just melt them into the same `key-value` columns. We can start from the assumption that there's only one level of nesting.
+- We just need to turn any nested fields (converted by Polars into struct columns) into top-level columns using `unnest`. From researching the data returned by its endpoints, we can assume that there's only one level of nesting.
 
 - There is also no need to deal with cases in which no data is returned. The transformations can be expected to deal with it. For example, `[(pl.col(metric) * 100).round(2).alias(str(symbol))]` will give us the empty column desired if there is no `metric` column.
-
-As such, we have no need to distinguish between long and wide dataframes.
 
 ## Revisit if
 - A way to load from all external APIs in a uniform way emerges

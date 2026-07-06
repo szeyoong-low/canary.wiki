@@ -25,7 +25,8 @@ A typical wide dataset. This can be used as-is as every column is a variable nam
 ]
 ```
 
-A typical long dataset. The nested `data` field needs to be turned into a key-value pair.
+A typical long dataset. As discussed [Load flexibly transform deterministically](https://github.com/szeyoong-low/canary/wiki/Load-flexibly-transform-deterministically), the nested `data` field will simply be unnested but not unpivoted (turned into a key-value pair).
+
 ```json
 [
 	{

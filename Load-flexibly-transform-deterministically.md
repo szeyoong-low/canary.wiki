@@ -1,5 +1,6 @@
 ## Decision
 The analysis that can be applied is limited to those supported by terminal, just like in real-world financial terminals where a fixed set of analysis functions can be applied to a vast pool of subjects.
+
 - Data loading should be flexible to cover all possible subjects of analysis.
 - Data transformation should be deterministic to maintain speed, reliability, and efficiency.
 
@@ -30,12 +31,12 @@ This means performing any kind of analysis on any kind of metric fetched from a 
 This also paves the way for them to be used as tools by LangGraph nodes.
 
 However, most of these building blocks are highly specific.
-- **per metric per analysis type** (e.g. capex-revenue ratio time series benchmark) - path handler
-- **per analysis type** (e.g. time series benchmark) - query model, serialise
-- **per external API** (e.g. Financial Modelling Prep) - load Polars
-- **per external endpoint group** (e.g. financial statement-related) - loader
-- **per analysis type group** (e.g. financial statement one percentage) - transformer
-- **per chart type** (e.g. line graph) - Echarts config
+- **Per metric per analysis type** (e.g. capex-revenue ratio time series benchmark) - path handler
+- **Per analysis type** (e.g. time series benchmark) - query model, serialise
+- **Per external API** (e.g. Financial Modelling Prep) - load Polars
+- **Per external endpoint group** (e.g. financial statement-related) - loader
+- **Per analysis type group** (e.g. financial statement one percentage) - transformer
+- **Per chart type** (e.g. line graph) - Echarts config
 
 This means that the backend's capabilities will be limited to the supported API endpoints. It will be impossible to expand coverage to even a small fraction of human curiosity, which defeats the purpose of having an agent to parse arbitrary queries as most queries cannot be handled with the available tools.
 
@@ -49,31 +50,74 @@ However, custom data transformers and output serialisers are still needed. An LL
 ## Consequences
 ### Restructuring of backend pipeline
 Tools need to be more general and composable to improve scalability.
-- **Fully general** - query model, loader
-- **Per data shape (long vs wide)** - transformer, merger 
-- **Per analysis type** (e.g. simple time series) - path handler
+- **Fully general** - query model
+- **Per analysis type (e.g. simple time series)** - path handler
+- **Per external API + data shape** - loader
+- **Per data shape (e.g. long vs wide)** - transformer
+- **Per merge style (e.g. lengthen vs widen)** - merger
 - **Per router (e.g. Cartesian charts)** - serialise, Echarts config
 
 ### Changes needed
-- Each specific analysis is available at its dedicated endpoint, e.g. `/simple-time-series/capex-revenue-ratio?display=line&tickers=AMZN&tickers=MSFT&start=2021-01-01&end=2025-12-31&period=annual`
-- Routers group analysis types with similar data shapes *and* schemas, e.g. line/bar charts vs treemap vs sankeys
-- Endpoints make no assumptions about what data they should fetch and which external API they are to use.
-    - For example, the `simple-time-series` endpoint should handle all kinds of metrics e.g. capex-revenue ratio, bond yield spreads, stock price movements.
-    - This can be achieved with a lookup table linking metrics with external APIs, endpoints, schemas, fields, etc. (see diagram). In the next phase, this will be replaced by the planner node equipped with an MCP client.
+#### Routers
+- Each analysis function is available at a dedicated endpoint
+    - e.g. `/simple-time-series/capex-revenue-ratio?display=line&tickers=AMZN&tickers=MSFT&start=2021-01-01&end=2025-12-31&period=annual`
+- Routers group similar analysis functions
+    - e.g. line/bar charts vs treemap vs sankeys
+
+#### Endpoints
+- Endpoints make no assumptions about what data they should fetch and which external API they should use. For example, the `simple-time-series` endpoint should handle all kinds of metrics e.g. capex-revenue ratio, bond yield spreads, stock price movements.
+    - This can be achieved with a lookup table that takes the metric as a key and has the following values:
+        - External APIs and their endpoints
+        - Query param dict builders
+        - Expected data shape (ignore for now, default to wide), merge style
+        - Transformation recipes (functions that input and output LazyFrames)
+        - Arguments to transformation recipes (dicts)
+        - Merge index
+        - Merge index name (ignore for now, use a default)
+        - Chart title (ignore for now, use a default)
+    - The endpoint is responsible for passing the analysis type to the transformer and the merger
+    - In the next phase, this will be replaced by a planner LLM equipped with an MCP client.
+
 - Allow query models to receive any subset of a group of common parameters
     - Expand the model while setting sensible defaults and making fields optional
-    - Pydantic is focused on type checking and semantic checking (start date must come before/on end date)
-    - Endpoints use the lookup table to enforce that the client provided exactly the right variable arguments to be used in the loader
-- Loaders should become fully general and output [Polars Lazyframes](https://github.com/szeyoong-low/canary/wiki/Polars-for-data-processing)
-- Establish interfaces for the loader and a per data shape transformer that takes a dictionary of parameters and a transformation recipe (see [Uniform treatment of data shapes](https://github.com/szeyoong-low/canary/wiki/Uniform-treatment-of-data-shapes)).
-- Introduce merging tools that do transformations on all loaded items as a whole
-- Compose transforms from verbs expressed as Polars expressions. There are two kinds of transforms:
+    - Pydantic is focused on type checking and semantic checking (e.g. start date must come before/on end date)
+    - Endpoints use the lookup table to construct query parameters for external API fetches from the query parameters received
+
+#### Data shapes
+There are two broad layouts of data:
+- Wide (i.e. `[<index>..., <values>...]`)
+- Long (i.e. `[<index>..., <key>, <values>...]`)
+
+The wide shape works perfectly for Cartesian charts but makes it difficult for other chart types. The long shape will enable the creation of non-series-based charts like sankeys and treemaps (may not be necessary, we can leave it to be a collective transform). From researching the data sources at my disposal, I realised that the vast majority of visualisations I can produce are Cartesian. In the interest of performance, the common case should be made as fast as possible. Long frames will require the use of `group_by` and `over` instead of direct column operations.
+
+When planning out the data pipeline, I read [Tidy Data (Hadley Wickham)](https://tidyr.tidyverse.org/articles/tidy-data.html), which recommends against having values as columns. For example, if we have a dataset on a company's revenue segmented by product, we should represent the revenue for each product as a key-value pair. Since the set of variables observed changes greatly, using a long data shape could avoid the creation of sparse frames which are not memory friendly. However, the full series for each product segment with zeros imputed for nulls is still needed for the serialisation. The supposed memory disadvantage can be avoided by using Polar's lazy interface, so that memory is not actually needed for much of the pipeline.
+
+As such, the wide shape will be used as the default, though support for the long shape will be [considered later](https://github.com/szeyoong-low/canary/issues/36).
+
+#### Loaders
+- Loaders should become per external API and output a single [Polars LazyFrame](https://github.com/szeyoong-low/canary/wiki/Polars-for-data-processing)
+- They should tidy the data into a wide shape. See examples in [sample data](https://github.com/szeyoong-low/canary/wiki/Sample-data) and see [Loaders specific to external APIs](https://github.com/szeyoong-low/canary/wiki/Loaders-specific-to-external-APIs) for further discussion.
+
+#### Transformers
+- Compose transforms from verbs expressed as Polars expressions. There are two kinds:
     - Per-series applied at transform time, e.g. percentage change, rolling average, normalise
     - Cross-series applied at merge time, e.g. ratio, rank, benchmark, normalise at specific point
-- The planner selects a handler, chooses a transformation recipe from a library, and fills in the path/query parameters
+- Standard transforms used in analysis functions will be stored in a library
+
+##### Individual transforms
+- Multiple datasets may need to be loaded for a single entity. We need to transform each fetched dataset individually and merge all of them together.
+    - For example, to compute a P/E ratio from scratch, the stock price, net income, and total outstanding shares need to be fetched from three different endpoints.
+- The output should be a wide LazyFrame, and the identifying index should be included. This takes care of the case if there are multiple metrics needed. There is no cost to having these extra columns if we use Polar's lazy API.
+
+##### Collective transforms
+- Allow the merger to transform all individual entities as a whole
+- The output is TBD (how much work should the serialiser do)
+
+#### Serialiser
 - Make serialiser per router
     - Make fields take lists whenever possible, expanding the chart config model while setting sensible defaults and making fields optional.
 
+### Journey of a single request
 ```mermaid
 flowchart TD
     frontend["Frontend client"]
@@ -81,29 +125,25 @@ flowchart TD
     (per analysis type)"]
     query_model["Query model + validators
     (general)"]
-    lookup_table["Lookup table"]
-    merge["Merge (per data shape)"]
+    loader@{ shape: procs, label: "Loaders
+    (per external API + data shape)"}
+    merge["Merge + collective transform
+    (per merge style)"]
     serialise["Serialise (per router)"]
     echarts_model["Echarts model (per router)"]
 
     frontend -->|HTTP request with parameters| path_handler
     path_handler -->|HTTP request with parameters| query_model
     query_model -->|Parsed request| loader
-    path_handler -->|metric| lookup_table
-    path_handler -->|analysis type| transformer
-    path_handler -->|analysis type| merge
-    lookup_table -->|API, Endpoint, Schema, Fields to extract, Arguments needed| loader
     transformer -->|List of Lazyframes| merge
-    lookup_table -->|Index/keys| merge
-    lookup_table -->|Metadata| serialise
-    merge -->|Merged DataFrame| serialise
+    merge -->|Merged LazyFrame| serialise
     serialise -->|Echarts config JSON| echarts_model
     echarts_model -->|Echarts config JSON| frontend
 
-    subgraph "Utility wrapper called per data item (sharing `async` client)"
-        loader["Loader (general)"]
-        transformer["Transformer (per data shape)"]
-        loader -->|LazyFrame| transformer
+    subgraph "Utility wrapper called per entity"
+        transformer["Individual transform
+        (per data shape)"]
+        loader -->|"List of LazyFrames"| transformer
     end
 ```
 
@@ -113,8 +153,6 @@ flowchart TD
 - The planning node of the agent pipeline should be fine-tuned to extract keywords, fetch the correct data and direct queries to the correct API endpoint that will analyse the data and serialise the output.
 
 ## Revisit if
-- MCP is incapable of returning properly structured data that can be loaded into Polars.
-- Transformation recipes must only be applied to data of the correct shape
-
-## References
-- [Tidy Data - Hadley Wickham](https://tidyr.tidyverse.org/articles/tidy-data.html)
+- MCP is incapable of returning properly structured data that can be loaded into Polars
+- The growing number of analysis functions will require endpoints to be reorganised under a greater number of routers
+- [Support for the long data shapes](https://github.com/szeyoong-low/canary/issues/36) cannot be bolted on as a parallel pipeline.
