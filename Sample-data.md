@@ -51,44 +51,34 @@ A long dataset nested in a JSON field. Top-level fields are not useful. `Year` a
 ```json
 {
   "annotations": {
+    "subtopic": "Trade",
     "table": "HS6 REV. 2017 (2018 - 2024)",
-    ...
+    "source_name": "BACI",
+    "dataset_link": "http://www.cepii.fr/CEPII/en/bdd_modele/presentation.asp?id=37",
+    "topic": "International",
+    "dataset_name": "HS6 REV. 2017 (2018 - 2024)",
+    "source_description": "Product Trade by Year and Country (HS 6-digit depth)"
   },
-  "page": {...},
-  "columns": [...],
+  "page": {
+    "limit": 100,
+    "offset": 0,
+    "total": 5
+  },
+  "columns": [
+    "Exporter Country ID",
+    "Exporter Country",
+    "Year",
+    "Trade Value"
+  ],
   "data": [
     {
-      "Exporter Country ID": "euest",
-      "Exporter Country": "Estonia",
-      "Year": 2019,
-      "Trade Value": 17072197931,
-    },
-    {
-      "Exporter Country ID": "euest",
-      "Exporter Country": "Estonia",
-      "Year": 2020,
-      "Trade Value": 16706918778,
-    },
-    {
-      "Exporter Country ID": "euest",
-      "Exporter Country": "Estonia",
-      "Year": 2021,
-      "Trade Value": 21847479266,
-    },
-    {
-      "Exporter Country ID": "euest",
-      "Exporter Country": "Estonia",
-      "Year": 2022,
-      "Trade Value": 24448580470,
-    },
-    {
-      "Exporter Country ID": "euest",
-      "Exporter Country": "Estonia",
-      "Year": 2023,
-      "Trade Value": 20535420466
-    },
-  ],
-};
+      "Exporter Country ID":"euest",
+      "Exporter Country":"Estonia",
+      "Year":2019,
+      "Trade Value":17258673642.0
+    }
+  ]
+}
 ```
 
 ## [Kalshi (prediction markets)](https://docs.kalshi.com/welcome)
