@@ -12,7 +12,7 @@ JSONs received from external APIs need to be loaded into Polars for transformati
 
 ## Reasoning
 ### Vast differences in data received
-[Sample data](https://github.com/szeyoong-low/canary/wiki/Sample-data) from the external APIs I plan to use show great variance not only in the shape of data received, but also in the way they should be tidied. For example, for FMP, nested JSON objects should become key-value pairs, but for Kalshi, they should become columns. For Kalshi, all members of the top-level JSON object should stay as columns, but for OEC, they should be discarded. Trying to normalise all of them uniformly is an unsustainable approach that is vulnerable to significant differences in data from new APIs and breaking changes to existing ones.
+[Sample data](https://github.com/szeyoong-low/canary/wiki/Sample-external-API-response) from the external APIs I plan to use show great variance not only in the shape of data received, but also in the way they should be tidied. For example, for FMP, nested JSON objects should become key-value pairs, but for Kalshi, they should become columns. For Kalshi, all members of the top-level JSON object should stay as columns, but for OEC, they should be discarded. Trying to normalise all of them uniformly is an unsustainable approach that is vulnerable to significant differences in data from new APIs and breaking changes to existing ones.
 
 ### Simplifying assumptions
 Separate treatment allows us to make simplifying assumptions about the shape of data fetched from each external API. For example, for FMP:

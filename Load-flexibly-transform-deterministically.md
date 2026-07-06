@@ -96,7 +96,7 @@ As such, the wide shape will be used as the default, though support for the long
 
 #### Loaders
 - Loaders should become per external API and output a single [Polars LazyFrame](https://github.com/szeyoong-low/canary/wiki/Polars-for-data-processing)
-- They should tidy the data into a wide shape. See examples in [sample data](https://github.com/szeyoong-low/canary/wiki/Sample-data) and see [Loaders specific to external APIs](https://github.com/szeyoong-low/canary/wiki/Loaders-specific-to-external-APIs) for further discussion.
+- They should tidy the data into a wide shape. See examples in [sample data](https://github.com/szeyoong-low/canary/wiki/Sample-external-API-response) and see [Loaders specific to external APIs](https://github.com/szeyoong-low/canary/wiki/Loaders-specific-to-external-APIs) for further discussion.
 
 #### Transformers
 - Compose transforms from verbs expressed as Polars expressions. There are two kinds:
