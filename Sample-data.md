@@ -1,6 +1,6 @@
 ## [Financial Modelling Prep](financialmodelingprep.com)
 
-A typical wide dataset. This can be used as-is.
+A typical wide dataset. This can be used as-is as every column is a variable name. Unused columns can be dropped later.
 ```json
 [
 	{
@@ -47,7 +47,7 @@ A typical long dataset. The nested `data` field needs to be turned into a key-va
 ```
 
 ## [Observatory of Economic Complexity (global trade)](https://oec.world/en/resources/api)
-A long dataset nested in a JSON field. `Year` and `Trade Value` should be a key-value pair.
+A long dataset nested in a JSON field. Top-level fields are not useful. `Year` and `Trade Value` should be a key-value pair.
 ```json
 {
   "annotations": {
@@ -92,7 +92,7 @@ A long dataset nested in a JSON field. `Year` and `Trade Value` should be a key-
 ```
 
 ## [Kalshi (prediction markets)](https://docs.kalshi.com/welcome)
-A long dataset. Every field other than `ticker` and `end_period_ts` should be stored as key-value pairs.
+A wide dataset. Every field should become a column.
 ```json
 {
   "ticker": "<string>",
