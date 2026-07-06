@@ -11,7 +11,7 @@
 ## Data processing
 - [Polars for data processing](https://github.com/szeyoong-low/canary/wiki/Polars-for-data-processing)
 - [Load flexibly transform deterministically](https://github.com/szeyoong-low/canary/wiki/Load-flexibly-transform-deterministically)
-- [Uniform treatment of data shapes](https://github.com/szeyoong-low/canary/wiki/Uniform-treatment-of-data-shapes)
+- [Loaders specific to external APIs](https://github.com/szeyoong-low/canary/wiki/Loaders-specific-to-external-APIs)
 
 ## Deployment
 - [Dockerfiles for deployment config](https://github.com/szeyoong-low/canary/wiki/Dockerfiles-for-deployment-config)
