@@ -14,7 +14,7 @@ The frontend is hosted at [canary.markets](https://canary.markets), the backend 
 | Deployment | Vercel (frontend), Railway (backend), Docker (config-as-code), Cloudflare (DNS host, proxying) |
 | Package manager | npm (frontend), uv (backend) |
 | CI/CD | Git, GitHub (Actions), ruff |
-| Testing | pytest, unittest.mock |
+| Testing | pytest (asyncio), unittest (mock) |
 | Coding agent | Claude Code (Skills, MCP) |
 | Presentation | Mermaid |
 
