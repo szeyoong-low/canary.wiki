@@ -51,17 +51,17 @@ However, custom data transformers and output serialisers are still needed. An LL
 ### Restructuring of backend pipeline
 Tools need to be more general and composable to improve scalability.
 - **Fully general** - query model
-- **Per analysis type (e.g. simple time series)** - path handler
+- **Per display function (e.g. simple time series)** - path handler
 - **Per external API + data shape** - loader
-- **Per data shape (e.g. long vs wide)** - transformer
+- **Per analysis function (e.g. volatility) + data shape (e.g. long vs wide)** - transformer
 - **Per merge style (e.g. lengthen vs widen)** - merger
 - **Per router (e.g. Cartesian charts)** - serialise, Echarts config
 
 ### Changes needed
 #### Routers
-- Each analysis function is available at a dedicated endpoint
-    - e.g. `/simple-time-series/capex-revenue-ratio?display=line&tickers=AMZN&tickers=MSFT&start=2021-01-01&end=2025-12-31&period=annual`
-- Routers group similar analysis functions
+- Each display function is available at a dedicated endpoint. Analysis functions and metrics are passed as path parameters
+    - e.g. `/simple-time-series/share-price/volatility?entity=AMZN&entity=MSFT&start=2021-01-01&end=2025-12-31`
+- Routers group similar display functions
     - e.g. line/bar charts vs treemap vs sankeys
 
 #### Endpoints
@@ -71,11 +71,11 @@ Tools need to be more general and composable to improve scalability.
         - Query param dict builders
         - Expected data shape (ignore for now, default to wide), merge style
         - Transformation recipes (functions that input and output LazyFrames)
-        - Arguments to transformation recipes (dicts)
+        - Arguments to transformation recipe (dict)
         - Merge index
         - Merge index name (ignore for now, use a default)
         - Chart title (ignore for now, use a default)
-    - The endpoint is responsible for passing the analysis type to the transformer and the merger
+    - The endpoint is responsible for passing the display and analysis functions to the transformer and the merger
     - In the next phase, this will be replaced by a planner LLM equipped with an MCP client.
 
 - Allow query models to receive any subset of a group of common parameters
@@ -111,7 +111,7 @@ As such, the wide shape will be used as the default, though support for the long
 
 ##### Collective transforms
 - Allow the merger to transform all individual entities as a whole
-- The output is TBD (how much work should the serialiser do)
+- The output should be ready for serialiser's consumption
 
 #### Serialiser
 - Make serialiser per router
@@ -121,30 +121,30 @@ As such, the wide shape will be used as the default, though support for the long
 ```mermaid
 flowchart TD
     frontend["Frontend client"]
-    path_handler["Path handler
-    (per analysis type)"]
-    query_model["Query model + validators
-    (general)"]
-    loader@{ shape: procs, label: "Loaders
-    (per external API + data shape)"}
-    merge["Merge + collective transform
-    (per merge style)"]
+    path_handler["Path handler\n(per display function)"]
+    query_model["Query model + validators\n(general)"]
+    loader@{ shape: procs, label: "Loaders\n(per external API + data shape)"}
+    merge_indiv["Merge (per merge style)"]
+    transform_indiv["Individual transform\n(per analysis function +\ndata shape)"]
+    merge_collective["Merge (per merge style)"]
+    transform_collective["Collective transform\n(per analysis function +\ndata shape)"]
     serialise["Serialise (per router)"]
     echarts_model["Echarts model (per router)"]
 
     frontend -->|HTTP request with parameters| path_handler
-    path_handler -->|HTTP request with parameters| query_model
-    query_model -->|Parsed request| loader
-    transformer -->|List of Lazyframes| merge
-    merge -->|Merged LazyFrame| serialise
-    serialise -->|Echarts config JSON| echarts_model
-    echarts_model -->|Echarts config JSON| frontend
+             -->|HTTP request with parameters| query_model
+             -->|Parsed request| loader
 
     subgraph "Utility wrapper called per entity"
-        transformer["Individual transform
-        (per data shape)"]
-        loader -->|"List of LazyFrames"| transformer
+        loader -->|"List of LazyFrames"| merge_indiv
+               -->|"Merged LazyFrame"| transform_indiv
     end
+
+    transform_indiv -->|List of Lazyframes| merge_collective
+                    -->|Merged LazyFrame| transform_collective
+                    -->|List of series| serialise
+                    -->|Echarts config JSON| echarts_model
+                    -->|Echarts config JSON| frontend
 ```
 
 ### Agent orchestration phase
@@ -154,5 +154,5 @@ flowchart TD
 
 ## Revisit if
 - MCP is incapable of returning properly structured data that can be loaded into Polars
-- The growing number of analysis functions will require endpoints to be reorganised under a greater number of routers
+- The growing number of display functions will require endpoints to be reorganised under a greater number of routers
 - [Support for the long data shapes](https://github.com/szeyoong-low/canary/issues/36) cannot be bolted on as a parallel pipeline.
