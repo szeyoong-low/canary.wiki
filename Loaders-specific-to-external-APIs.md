@@ -4,9 +4,7 @@ Keep loaders specific to each external data source.
 ## Context
 Currently, FMP is the only external data source used, but I intend to expand to others once an MVP is ready.
 
-[Deterministic but flexible pipeline](https://github.com/szeyoong-low/canary/wiki/Deterministic-but-flexible-pipeline) describes two broad dataframe shapes:
-- Wide (i.e. `[<index>..., <values>...]`)
-- Long (i.e. `[<index>..., <key>, <values>...]`)
+Refer to [Wide data shape as default](https://github.com/szeyoong-low/canary/wiki/Wide-data-shape-as-default) for details on the choice of data shape.
 
 JSONs received from external data sources need to be loaded into Polars for transformation.
 

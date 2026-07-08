@@ -11,6 +11,7 @@
 ## Data pipeline
 - [Polars for data processing](https://github.com/szeyoong-low/canary/wiki/Polars-for-data-processing)
 - [Deterministic but flexible pipeline](https://github.com/szeyoong-low/canary/wiki/Deterministic-but-flexible-pipeline)
+- [Wide data shape as default](https://github.com/szeyoong-low/canary/wiki/Wide-data-shape-as-default)
 - [Loaders specific to external data sources](https://github.com/szeyoong-low/canary/wiki/Loaders-specific-to-external-data-sources)
 
 ## Deployment

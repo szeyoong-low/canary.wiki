@@ -44,17 +44,6 @@ Each request is also restricted to producing a single chart config. A chart may 
 
 Since they have limited variation, the collective transforms and display functions can have rigid interfaces that the flexible path handlers must satisfy.
 
-### Wide data shape as the default
-There are two broad layouts of data:
-- Wide (i.e. `[<index>..., <values>...]`)
-- Long (i.e. `[<index>..., <key>, <values>...]`)
-
-The wide shape works perfectly for Cartesian charts, while the long shape is more natural for non-series-based charts like sankeys and treemaps. From researching the data sources available to me, I observed that the vast majority of visualisations I can produce are Cartesian. In the interest of performance, the common case should be made as fast as possible. Long frames will require less efficient `group_by` and `over` over direct column operations.
-
-When designing the data pipeline, I came across [Tidy Data (Hadley Wickham)](https://tidyr.tidyverse.org/articles/tidy-data.html), which recommends against having values as columns. For example, if we have a dataset on a company's revenue segmented by product, we should represent the revenue for each product as a key-value pair. Since the set of variables observed changes greatly, using a long data shape could avoid the creation of sparse frames which are not memory friendly. However, the full series for each product segment with zeroes imputed for nulls is still needed for the display functions. The supposed memory disadvantage can be avoided by using Polars's lazy interface, so that memory is not actually needed for much of the pipeline.
-
-I found that most non-series-based charts can be expressed using wide dataframes. For example, the breakdown of market capitalisation by sector and industry can be done by producing a wide dataframe with schema `[company, sector, industry, market cap]`, then using a serialiser to produce the tree needed for rendering.
-
 ### Pipeline component overview
 - **Fully general** - path handler, merger
 - **Per external data source** - loader
@@ -71,7 +60,7 @@ I found that most non-series-based charts can be expressed using wide dataframes
 
 ### Loader
 - Loaders should become per external data source and output a single [Polars LazyFrame](https://github.com/szeyoong-low/canary/wiki/Polars-for-data-processing)
-- They should tidy the data into a wide shape. See examples in [sample data](https://github.com/szeyoong-low/canary/wiki/Sample-external-API-response) and see [Loaders specific to external data sources](https://github.com/szeyoong-low/canary/wiki/Loaders-specific-to-external-data-sources) for further details.
+- They should tidy the data into a wide shape ([Wide data shape as default](https://github.com/szeyoong-low/canary/wiki/Wide-data-shape-as-default)). See examples in [sample data](https://github.com/szeyoong-low/canary/wiki/Sample-external-API-response) and see [Loaders specific to external data sources](https://github.com/szeyoong-low/canary/wiki/Loaders-specific-to-external-data-sources) for further details.
 
 ### Transformer
 These are functions that input and output LazyFrames, made by composing transform verbs (which are Polars expressions). There are three kinds:
@@ -171,7 +160,6 @@ If the planner agent is equipped with an MCP client, it can use MCP servers of e
 The existing data pipeline should stay intact so that data manipulation is kept deterministic, cheap, and fast.
 
 ## Revisit if
-- [Support for long data shapes](https://github.com/szeyoong-low/canary/issues/36) is necessary
 - The combinations of analysis and display functions and their application to each metric needs to be restricted to avoid crashing the pipeline. The number of entities also needs to be suffficient for a particular collective transformation.
 - Having all metrics at a single endpoint creates problems as we scale
 - It is more effective to merge frames using `align_left`
