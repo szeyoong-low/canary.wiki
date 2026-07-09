@@ -28,19 +28,20 @@ See [previous iterations of pipeline](https://github.com/szeyoong-low/canary/wik
 
 ## Reasoning and consequences
 ### Anatomy of a request
-- The metric and display function are passed as path parameters. Analysis functions (along with other arguments) are passed as query parameters. For example,
+- The metric, submetric, and display function are passed as path parameters. Analysis functions (along with other arguments) are passed as query parameters. For example,
     - Metric: share price (end-of-day)
+    - Submetric: vwap (volume-weighted average price)
     - Analysis function(s) (optional): volatility, returns
     - Display function: cartesian (not to be confused with the `view` parameter below)
-    - Request: `/share-price-eod/cartesian?analysis=returns&analysis=volatility&view=simple-time-series&symbol=AMZN&symbol=MSFT&...`
+    - Request: `/share-price-eod/vwap/cartesian?analysis=returns&analysis=volatility&view=simple-time-series&symbol=AMZN&symbol=MSFT&...`
 - There is currently only one router with one endpoint, which supports the *entire* terminal
 
 ### Design choices shaping backend pipeline
 Most of the complexity lies in analysing individual entities as it may involve preliminary fetches, fetches from multiple data sources that need complex reconciliation, or multiple analysis functions. Merging multiple entities is relatively straightforward. As such, we would like to make as many simplifying assumptions and hardcoded elements as needed here to make it tractable.
 
-For simplicity, each request can only analyse the same group of symbols with metrics that can be aligned on the same x-axis. This best satisfies the semantics of REST by having endpoints house a single resource. The path handler orchestrate loads and transformations for each individual entity analysed using modular tools shared across metrics.
+For simplicity, each request can only analyse a single submetric on a single x-axis. This best satisfies the semantics of REST by having endpoints house a single resource. The path handler orchestrate loads and transformations for each individual entity analysed using modular tools shared across metrics.
 
-Each request is also restricted to producing a single chart config. A chart may still present different analysis of a single metric, such as the volatility and returns of a stock over time. We still allow having multiple charts within a single chart config, provided they use exactly the same data. For example, we may want to show both a stacked column chart and a pie chart of a company's revenue product segmentation, or have both a treemap and a sunburst of US market capitalisation broken down by industry. It is on the user to not clutter the output.
+Each request is also restricted to producing a single chart config. A chart may still present different analysis of a single submetric, such as the volatility and returns of a stock over time. We still allow having multiple charts within a single chart config, provided they use exactly the same data. For example, we may want to show both a stacked column chart and a pie chart of a company's revenue product segmentation, or have both a treemap and a sunburst of US market capitalisation broken down by industry. It is on the user to not clutter the output.
 
 Since they have limited variation, the collective transformations and display functions can have rigid interfaces that the flexible path handlers must satisfy.
 
@@ -59,7 +60,7 @@ Since they have limited variation, the collective transformations and display fu
 
 ### Query model
 - The arguments needed for loading, transforming, and displaying data must be provided by users as query parameters validated with Pydantic models.
-- The path handler's Pydantic model declares only what it needs for orchestration, e.g. metric, analysis (list of names)
+- The path handler's Pydantic model declares only what it needs for orchestration, e.g. metric, submetric, analysis (list of names)
 - It then passes the query parameters to the analysis functions, which have their own Pydantic models.
 
 ### Loader
@@ -68,14 +69,14 @@ Since they have limited variation, the collective transformations and display fu
 
 ### Transformer
 These are functions that input and output LazyFrames, made by composing transformation verbs (which are Polars expressions). There are three kinds:
-- **Metric creation:** calculating a metric that forms the basis of all further analysis, e.g. capex-revenue ratio
-- **Individual entity:** further calculations based purely on the metric, e.g. percentage change, rolling average, normalise
+- **Metric generation:** calculating the submetric that forms the basis of all further analysis, e.g. capex-revenue ratio
+- **Individual entity:** further calculations based purely on the submetric, e.g. percentage change, rolling average, normalise
 - **Collective:** further calculations that involve all individual entities, e.g. ratio, rank, benchmark
 
 Atomic and composite transformation verbs will be stored in a library.
 
 #### Metric generation
-- Takes no arguments, calls the loaders, and creates a LazyFrame with only three types of columns: `[symbol, key, values (for each metric)]`. The symbol column identifies the individual entity being processed, which is helpful for merging later on. There is no memory cost to having it if we use Polars's lazy API.
+- Takes no arguments, calls the loaders, and creates a LazyFrame with only three columns: `[symbol, key, value)]`. The symbol column identifies the individual entity being processed, which is helpful for merging later on. There is no memory cost to having it if we use Polars's lazy API.
 
 #### Individual transformations (analysis functions)
 - The input is a wide LazyFrame, which the transformations may only extend. Preferrably, they should not leave behind working columns
@@ -135,12 +136,14 @@ flowchart TD
 ```
 
 ## Future directions
-### Analysing multiple metrics simultaneously
+### Analysing multiple submetrics simultaneously
 Just request multiple endpoints!
 
 Since all requests return chart configs containing embedded series, they can be combined onto the same x-axis and legend on the client side. 
 
 Alternatively, this can be done on the server side by introducing an endpoint that accepts a request body specifying which individual requests to make and combine. This would be ideal for when an agent parses client requests.
+
+Once caching of external fetches is done, no redundant fetches will be required. All the requests can be parallelised.
 
 ### Agent orchestration phase
 The vision is for an AI agent to handle the query lifecycle, so that free-text prompts can be parsed into internal API requests and combined into the final output.
@@ -165,6 +168,6 @@ If the planner agent is equipped with an MCP client, it can use MCP servers of e
 The existing data pipeline should stay intact so that data manipulation is kept deterministic, cheap, and fast.
 
 ## Revisit if
-- The combinations of analysis and display functions and their application to each metric needs to be restricted to avoid crashing the pipeline. The number of entities also needs to be suffficient for a particular collective transformation.
+- The combinations of analysis and display functions and their application to each submetric needs to be restricted to avoid crashing the pipeline. The number of entities also needs to be suffficient for a particular collective transformation.
 - Having all metrics at a single endpoint creates problems as we scale
 - It is more effective to merge frames using `align_left`
