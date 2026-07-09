@@ -50,7 +50,7 @@ Since they have limited variation, the collective transformations and display fu
 - **Per external data source** - loader
 - **Per display function** - serialisers, chart config model
 - **Per metric** - metric generator
-- **Per analysis function** - query model, transformer
+- **Per analysis function** - query model, transformation
 - **Per view option** - artists
 
 ### Path handler
@@ -67,7 +67,7 @@ Since they have limited variation, the collective transformations and display fu
 - Loaders should become per external data source and output a single [Polars LazyFrame](https://github.com/szeyoong-low/canary/wiki/Polars-for-data-processing)
 - They should tidy the data into a wide shape ([Wide data shape as default](https://github.com/szeyoong-low/canary/wiki/Wide-data-shape-as-default)). See examples in [sample data](https://github.com/szeyoong-low/canary/wiki/Sample-external-API-response) and see [Loaders specific to external data sources](https://github.com/szeyoong-low/canary/wiki/Loaders-specific-to-external-data-sources) for further details.
 
-### Transformer
+### Transformation
 These are functions that input and output LazyFrames, made by composing transformation verbs (which are Polars expressions). There are three kinds:
 - **Metric generation:** calculating the submetric that forms the basis of all further analysis, e.g. capex-revenue ratio
 - **Individual entity:** further calculations based purely on the submetric, e.g. percentage change, rolling average, normalise
@@ -76,14 +76,15 @@ These are functions that input and output LazyFrames, made by composing transfor
 Atomic and composite transformation verbs will be stored in a library.
 
 #### Metric generation
-- Takes no arguments, calls the loaders, and creates a LazyFrame with only three columns: `[symbol, key, value)]`. The symbol column identifies the individual entity being processed, which is helpful for merging later on. There is no memory cost to having it if we use Polars's lazy API.
+- Takes no arguments, calls the loaders, and creates a LazyFrame with only three relevant columns: `[symbol, key, value)]`. The symbol column identifies the individual entity being processed, which is helpful for merging later on. There is no memory cost to having it if we use Polars's lazy API.
 
 #### Individual transformations (analysis functions)
-- The input is a wide LazyFrame, which the transformations may only extend. Preferrably, they should not leave behind working columns
+- The input is a wide LazyFrame, which the transformations may only extend.
 - Skipped if no analysis functions are provided
 
 #### Collective transformations (analysis functions)
 - Takes place after merging
+- The input is a wide LazyFrame, which the transformations may only extend.
 - This and merging are skipped if there's only one entity.
 
 ### Merger
@@ -91,7 +92,7 @@ Atomic and composite transformation verbs will be stored in a library.
 
 ### Serialiser
 Output the dataset to be embedded in the `data` field of the chart config and fill in all other fields (including the index and chart title)
-- Cartesian: remove all non-displayed columns
+- Cartesian: select displayed columns. It is unnecessary to drop unused columns as Polars lazy API will cull them eventually. There is no risk of column name clashes down the road. As per the contract, anything other the three columns can be assumed to not exist. If a later transformation creates a column with the same name, it will simply overwrite it.
 - Tree: create parent-child relationships
 
 ### Artist
