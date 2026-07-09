@@ -53,10 +53,14 @@ Since they have limited variation, the collective transformations and display fu
 - **Per view option** - artists
 
 ### Path handler
-- The arguments needed for loading, transforming, and displaying data must be provided by users as query parameters validated with Pydantic models.
-- Path handlers know which metric generator to call, which in turn know how to fetch data and process it preliminarily.
-- Path handlers produce frames for each individual entity based on the request by calling analysis functions. These extract arguments from user input and plug them into transformation recipes.
+- Path handlers call metric generators, which know how to fetch data and process it preliminarily.
+- Path handlers produce frames for each individual entity by calling analysis functions in the request. These extract arguments from user input and plug them into transformation recipes.
 - Path handlers merge individual frames, serialise the data, and add charts based on the request.
+
+### Query model
+- The arguments needed for loading, transforming, and displaying data must be provided by users as query parameters validated with Pydantic models.
+- The path handler's Pydantic model declares only what it needs for orchestration, e.g. metric, analysis (list of names)
+- It then passes the query parameters to the analysis functions, which have their own Pydantic models.
 
 ### Loader
 - Loaders should become per external data source and output a single [Polars LazyFrame](https://github.com/szeyoong-low/canary/wiki/Polars-for-data-processing)
@@ -72,11 +76,11 @@ These are functions that input and output LazyFrames, made by composing transfor
 #### Metric generation
 - Takes no arguments, calls the loaders, and creates a LazyFrame with only three columns: `[symbol, key, value (metric)]`. The symbol column identifies the individual entity being processed, which is helpful for merging later on. There is no memory cost to having it if we use Polars's lazy API.
 
-#### Individual transformations
+#### Individual transformations (analysis functions)
 - The input is a wide LazyFrame, which the transformations may only extend. Preferrably, they should not leave behind working columns
 - Skipped if no analysis functions are provided
 
-#### Collective transformations
+#### Collective transformations (analysis functions)
 - Takes place after merging
 - This and merging are skipped if there's only one entity.
 
@@ -121,8 +125,8 @@ flowchart TD
     transform_indiv == "List of LazyFrames" ==> merge
                     == "Merged LazyFrame" ==> transform_collective
                     == "LazyFrame" ==> serialiser
-                    == "Chart config JSON template" ==> artist
-                    == "Chart config JSON" ==> frontend
+                    == "Chart config model template" ==> artist
+                    == "Chart config model" ==> frontend
 
     transform_indiv -. "LazyFrame" .-> serialiser
     metric_gen -. "LazyFrame" .-> merge
