@@ -28,7 +28,7 @@ See [previous iterations of pipeline](https://github.com/szeyoong-low/canary/wik
 
 ## Reasoning and consequences
 ### Anatomy of a request
-- The metric and display function are passed as a path parameter. Analysis functions (along with other arguments) are passed as query parameters. For example,
+- The metric and display function are passed as path parameters. Analysis functions (along with other arguments) are passed as query parameters. For example,
     - Metric: share price
     - Analysis function(s) (optional): volatility, returns
     - Display function: cartesian (not to be confused with the `view` parameter below)
