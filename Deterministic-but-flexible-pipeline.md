@@ -132,7 +132,6 @@ flowchart TD
                     == "Chart config model" ==> frontend
 
     transform_indiv -. "LazyFrame" .-> serialiser
-    metric_gen -. "LazyFrame" .-> merge
     metric_gen -. "LazyFrame" .-> serialiser
 ```
 
