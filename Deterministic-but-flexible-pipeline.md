@@ -29,7 +29,7 @@ See [previous iterations of pipeline](https://github.com/szeyoong-low/canary/wik
 ## Reasoning and consequences
 ### Anatomy of a request
 - The metric and display function are passed as path parameters. Analysis functions (along with other arguments) are passed as query parameters. For example,
-    - Metric: share price
+    - Metric: share price (end-of-day)
     - Analysis function(s) (optional): volatility, returns
     - Display function: cartesian (not to be confused with the `view` parameter below)
     - Request: `/share-price-eod/cartesian?analysis=returns&analysis=volatility&view=simple-time-series&symbol=AMZN&symbol=MSFT&...`
