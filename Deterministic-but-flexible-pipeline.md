@@ -36,9 +36,9 @@ See [previous iterations of pipeline](https://github.com/szeyoong-low/canary/wik
 - There is currently only one router with one endpoint, which supports the *entire* terminal
 
 ### Design choices shaping backend pipeline
-Most of the complexity lies in analysing individual entities as it may involve preliminary fetches, fetches from multiple data sources that need complex reconciliation, or multiple analysis functions. Merging multiple entities is relatively straightforward.
+Most of the complexity lies in analysing individual entities as it may involve preliminary fetches, fetches from multiple data sources that need complex reconciliation, or multiple analysis functions. Merging multiple entities is relatively straightforward. As such, we would like to make as many simplifying assumptions and hardcoded elements as needed here to make it tractable.
 
-For simplicity, each request can only analyse one metric. A metric can still be a calculated value e.g. capex-revenue ratio. This best satisfies the semantics of REST by having endpoints house a single resource. The path handler orchestrate loads and transformations for each individual entity analysed using modular tools shared across metrics.
+For simplicity, each request can only analyse the same group of symbols with metrics that can be aligned on the same x-axis. This best satisfies the semantics of REST by having endpoints house a single resource. The path handler orchestrate loads and transformations for each individual entity analysed using modular tools shared across metrics.
 
 Each request is also restricted to producing a single chart config. A chart may still present different analysis of a single metric, such as the volatility and returns of a stock over time. We still allow having multiple charts within a single chart config, provided they use exactly the same data. For example, we may want to show both a stacked column chart and a pie chart of a company's revenue product segmentation, or have both a treemap and a sunburst of US market capitalisation broken down by industry. It is on the user to not clutter the output.
 
@@ -75,7 +75,7 @@ These are functions that input and output LazyFrames, made by composing transfor
 Atomic and composite transformation verbs will be stored in a library.
 
 #### Metric generation
-- Takes no arguments, calls the loaders, and creates a LazyFrame with only three columns: `[symbol, key, value (metric)]`. The symbol column identifies the individual entity being processed, which is helpful for merging later on. There is no memory cost to having it if we use Polars's lazy API.
+- Takes no arguments, calls the loaders, and creates a LazyFrame with only three types of columns: `[symbol, key, values (for each metric)]`. The symbol column identifies the individual entity being processed, which is helpful for merging later on. There is no memory cost to having it if we use Polars's lazy API.
 
 #### Individual transformations (analysis functions)
 - The input is a wide LazyFrame, which the transformations may only extend. Preferrably, they should not leave behind working columns
