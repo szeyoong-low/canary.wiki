@@ -68,10 +68,11 @@ Since they have limited variation, the collective transformations and display fu
 
 ### Transformer
 These are functions that input and output LazyFrames, made by composing transformation verbs (which are Polars expressions). There are three kinds:
-    - Metric creation: calculating a metric that forms the basis of all further analysis, e.g. capex-revenue ratio
-    - Individual entity: further calculations based purely on the metric, e.g. percentage change, rolling average, normalise
-    - Collective: further calculations that involve all individual entities, e.g. ratio, rank, benchmark
-- Atomic and composite transformation verbs will be stored in a library
+- **Metric creation:** calculating a metric that forms the basis of all further analysis, e.g. capex-revenue ratio
+- **Individual entity:** further calculations based purely on the metric, e.g. percentage change, rolling average, normalise
+- **Collective:** further calculations that involve all individual entities, e.g. ratio, rank, benchmark
+
+Atomic and composite transformation verbs will be stored in a library.
 
 #### Metric generation
 - Takes no arguments, calls the loaders, and creates a LazyFrame with only three columns: `[symbol, key, value (metric)]`. The symbol column identifies the individual entity being processed, which is helpful for merging later on. There is no memory cost to having it if we use Polars's lazy API.
