@@ -78,7 +78,7 @@ These input and output wide LazyFrames without modifying existing columns. They 
 - **Individual entity:** data or calculations involving a single entity, e.g. percentage change, rolling average, normalised
 - **Collective:** further calculations involving all individual entities, e.g. index to peer, rank, benchmark
 
-If a column is for an individual entity only, it must be tagged with its name in the form `<entity>_<value>`. Otherwise, it is an aggregate over all entities. `<value>` is the analysis function with all slashes replaced with underscores.
+If a column is for an individual entity only, it must be tagged with its name in the form `<entity>/<value>`. Otherwise, it is an aggregate over all entities. `<value>` is the analysis function with all slashes replaced with underscores.
 
 They should not remove "rough working" columns. Since the columns displayed are known upfront, we can select only displayed columns when serialising. Using Polars lazy API means they are never created in the first place. There is no risk of name clashes: as per the contract, any other column can be assumed to not exist. If a later transformation creates a column with the same name, it will simply overwrite it. A neat side effect is that we avoid redundant data fetches. The following section will make clear how this happens.
 
