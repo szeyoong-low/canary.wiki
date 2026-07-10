@@ -91,12 +91,12 @@ Atomic and composite transformation verbs will be stored in a library.
 - Use Polars `concat`, which folds `vstack` over the individual frames (they will have the same schema)
 
 ### Serialiser
-Output the dataset to be embedded in the `data` field of the chart config and fill in all other fields (including the index and chart title)
+Output the dataset to be embedded in the `dataset.source` field of the chart config and fill in all other fields (including the index and chart title)
 - Cartesian: select displayed columns. It is unnecessary to drop unused columns as Polars lazy API will cull them eventually. There is no risk of column name clashes down the road. As per the contract, anything other the three columns can be assumed to not exist. If a later transformation creates a column with the same name, it will simply overwrite it.
 - Tree: create parent-child relationships
 
 ### Artist
-- Fill in the `series` field. For example, with the `data` field filled in, adding `line` and `pie` series will create the displayed charts
+- Fill in the `series` field. For example, with the `dataset.source` field filled in, adding `line` and `pie` series will create the displayed charts
 
 ### Chart config model
 - Fields should take lists whenever possible
