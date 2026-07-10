@@ -28,68 +28,82 @@ See [previous iterations of pipeline](https://github.com/szeyoong-low/canary/wik
 
 ## Reasoning and consequences
 ### Anatomy of a request
-- The metric, submetric, and display function are passed as path parameters. Analysis functions (along with other arguments) are passed as query parameters. For example,
-    - Metric: share price (end-of-day)
-    - Submetric: vwap (volume-weighted average price)
-    - Analysis function(s) (optional): volatility, returns
-    - Display function: cartesian (not to be confused with the `view` parameter below)
-    - Request: `/share-price-eod/vwap/cartesian?analysis=returns&analysis=volatility&view=simple-time-series&symbol=AMZN&symbol=MSFT&...`
-- There is currently only one router with one endpoint, which supports the *entire* terminal
+- The metric type and display function are passed as path parameters. Analysis functions (along with other arguments) are passed as query parameters. For example,
+    - Metric type: daily share price
+    - Display function: line
+    - Analysis function(s): realised volatility of returns and returns on vwap (volume-weighted average price)
+    - Request: `/share-price-daily/line?analysis=vwap/returns/normalise&analysis=vwap/returns/realised-volatility&symbol=AMZN&symbol=MSFT&...`
+- Only one router with one endpoint is needed to support the *entire* terminal's interface, as there is little variation in the pipeline.
 
 ### Design choices shaping backend pipeline
 Most of the complexity lies in analysing individual entities as it may involve preliminary fetches, fetches from multiple data sources that need complex reconciliation, or multiple analysis functions. Merging multiple entities is relatively straightforward. As such, we would like to make as many simplifying assumptions and hardcoded elements as needed here to make it tractable.
 
-For simplicity, each request can only analyse a single submetric on a single x-axis. This best satisfies the semantics of REST by having endpoints house a single resource. The path handler orchestrate loads and transformations for each individual entity analysed using modular tools shared across metrics.
+For simplicity, each request can only analyse one group of entities on a single x-axis. This keeps the syntax of the request simple and best satisfies the semantics of REST by having each endpoint house a single resource. It also makes merging efficient by maintaining a constant key. This usually restricts the analysis functions to being closely related to the metric type, though we can still bring in non-related metrics as long as they are on the same x-axis and don't require a custom specification of entities (e.g. benchmark against the price of gold). The path handler orchestrates loads and transformations for each individual entity analysed using modular tools shared across metric types.
 
-Each request is also restricted to producing a single chart config. A chart may still present different analysis of a single submetric, such as the volatility and returns of a stock over time. We still allow having multiple charts within a single chart config, provided they use exactly the same data. For example, we may want to show both a stacked column chart and a pie chart of a company's revenue product segmentation, or have both a treemap and a sunburst of US market capitalisation broken down by industry. It is on the user to not clutter the output.
+Each request is also restricted to producing a single chart config. We can still have multiple charts within a single chart config, provided they use the same data. For example, we may want to show both a stacked column chart and a pie chart of a company's revenue product segmentation, or have both a treemap and a sunburst of US market capitalisation broken down by industry.
 
 Since they have limited variation, the collective transformations and display functions can have rigid interfaces that the flexible path handlers must satisfy.
 
 ### Pipeline component overview
-- **Fully general** - path handler, merger
+- **Fully general** - path handler, merger, chart config model
 - **Per external data source** - loader
-- **Per display function** - serialisers, chart config model
-- **Per metric** - metric generator
-- **Per analysis function** - query model, transformation
-- **Per view option** - artists
+- **Per display function type** - serialiser
+- **Per display function** - display function
+- **Per metric type** - seeder
+- **Per analysis function** - query model, analysis function
+- **Composable modules** - transformation verbs, model primitives
 
 ### Path handler
-- Path handlers call metric generators, which know how to fetch data and process it preliminarily.
-- Path handlers produce frames for each individual entity by calling analysis functions in the request. These extract arguments from user input and plug them into transformation recipes.
-- Path handlers merge individual frames, serialise the data, and add charts based on the request.
+Two levels of orchestration
+- Individual entities: Call analysis functions which extract arguments from user input and plug them into transformation recipes, fetching data if necessary.
+- Collective: Call seeder, merge individual frames, serialise the data, and create chart.
 
 ### Query model
 - The arguments needed for loading, transforming, and displaying data must be provided by users as query parameters validated with Pydantic models.
-- The path handler's Pydantic model declares only what it needs for orchestration, e.g. metric, submetric, analysis (list of names)
+- The path handler's Pydantic model declares only what it needs for orchestration, e.g. metric, analysis functions, display function
 - It then passes the query parameters to the analysis functions, which have their own Pydantic models.
 
 ### Loader
 - Loaders should become per external data source and output a single [Polars LazyFrame](https://github.com/szeyoong-low/canary/wiki/Polars-for-data-processing)
 - They should tidy the data into a wide shape ([Wide data shape as default](https://github.com/szeyoong-low/canary/wiki/Wide-data-shape-as-default)). See examples in [sample data](https://github.com/szeyoong-low/canary/wiki/Sample-external-API-response) and see [Loaders specific to external data sources](https://github.com/szeyoong-low/canary/wiki/Loaders-specific-to-external-data-sources) for further details.
 
-### Transformation
-These are functions that input and output LazyFrames, made by composing transformation verbs (which are Polars expressions). There are three kinds:
-- **Metric generation:** calculating the submetric that forms the basis of all further analysis, e.g. capex-revenue ratio
-- **Individual entity:** further calculations based purely on the submetric, e.g. percentage change, rolling average, normalise
-- **Collective:** further calculations that involve all individual entities, e.g. ratio, rank, benchmark
+### Seeder
+The metric path parameter may trigger an initial load of data that necessarily forms the basis of all further analysis, e.g. daily share price statistics.
 
-If a column is for an individual entity only, it must be tagged with its name in the form `<entity>_<value>`. Otherwise, it is an aggregate over all entities.
+However, if there is no such data, this will be skipped and an empty frame will be used. For example, if the metric is "company fundamentals", no load will be triggered as data can come from any number of endpoints (e.g. pre-calculated ratios vs raw financial statements).
 
-Atomic and composite transformation verbs will be stored in a library.
+### Analysis functions
+These input and output wide LazyFrames without modifying existing columns. They are implemented by composing transformation verbs and their composites from a library (Polars expressions under the hood). There are two kinds:
 
-A transformation should not leave behind "rough working" columns. We need to remove them at some point. We could select only displayed columns when serialising. Using Polars lazy API means they are never created in the first place. There is no risk of name clashes: as per the contract, any other column can be assumed to not exist. If a later transformation creates a column with the same name, it will simply overwrite it. However, we will need to update a list of displayed columns and thread it around. This nullifies any efficiency gains from exploiting lazy evaluation.
+- **Individual entity:** data or calculations involving a single entity, e.g. percentage change, rolling average, normalised
+- **Collective:** further calculations involving all individual entities, e.g. index to peer, rank, benchmark
 
-#### Metric generation
-- Takes no arguments, calls the loaders, and creates a LazyFrame seeded with only two relevant columns: `[<key>, <entity>_<value>]`.
+If a column is for an individual entity only, it must be tagged with its name in the form `<entity>_<value>`. Otherwise, it is an aggregate over all entities. `<value>` is the analysis function with all slashes replaced with underscores.
 
-#### Individual transformations (analysis functions)
-- The input is a wide LazyFrame, which the transformations may only extend.
-- Skipped if no analysis functions are provided
+They should not remove "rough working" columns. Since the columns displayed are known upfront, we can select only displayed columns when serialising. Using Polars lazy API means they are never created in the first place. There is no risk of name clashes: as per the contract, any other column can be assumed to not exist. If a later transformation creates a column with the same name, it will simply overwrite it. A neat side effect is that we avoid redundant data fetches. The following section will make clear how this happens.
 
-#### Collective transformations (analysis functions)
-- Takes place after merging
-- The input is a wide LazyFrame, which the transformations may only extend.
-- This and merging are skipped if there's only one entity.
+#### Individual transformations
+- An analysis function must always be provided, even if it is to select a quantity for viewing.
+
+There are various levels, and lower ones depend on higher ones:
+- Level 1: 
+    - `vwap`: simply select for viewing, with no transformation
+    - `open-close-range`: requires `open` and `close`, one transformation
+- Level 2: apply one transformation
+    - `vwap/returns`
+- Level 3: applies two composed transformations
+    - `vwap/returns/normalise`
+    - `vwap/returns/realised-volatility`
+- Level 4: applies three composed transformations
+    - `vwap/returns/realised-volatility/normalise` 
+
+Each level depends on its immediately precedecessor, which is found by removing the prefix. If this is not available in the current table, their computation will be triggered. If the base quantity is not available from the initial load, it will be fetched and/or calculated. This is neat because:
+- Since every level's output is consistently labelled, the predecessor search eliminates redundant external API fetches
+- The transformations become fully composable and the user does not need to wait for us to build composite transformations. It is on them to use it sensibly: if you give a fool Microsoft Excel, you will get gibberish.
+
+#### Collective transformations
+- Takes place after merging. This and merging are skipped if there's only one entity.
+- `vwap/returns/rank`: An individual transformation is always involved. In this case, `vwap/returns` is first executed, and `vwap/returns/rank` will be added to a list of collective transformations to be executed later.
 
 ### Merger
 - Use Polars `concat`, which folds `align_frames` over the individual frames.
@@ -99,59 +113,55 @@ A transformation should not leave behind "rough working" columns. We need to rem
 - We use `align_full` over `align_left` because we cannot be sure which frame has all the keys. It is surprisingly common for there to be missing data, and we don't want to discard the data for all entities if data for one is missing. By making the terminal as informative as possible, we incur a performance cost.
 
 ### Serialiser
-Output the dataset to be embedded in the `dataset.source` field of the chart config and fill in all other fields (including the index and chart title)
+Output the dataset to be embedded in the `dataset.source` field of the chart config
 - Cartesian: simply convert the frame to the format ECharts expects
 - Tree: create parent-child relationships
 
-### Artist
-- Fill in the `series` field. For example, with the `dataset.source` field filled in, adding `line` and `pie` series will create the displayed charts
+### Display function
+- Fill in the `series` field, referencing `dataset.source` if necessary. For example, adding `line` and `pie` series will create the displayed charts.
+- Fill in other fields (including the index and chart title)
 
 ### Chart config model
 - Fields should take lists whenever possible
 - Expand the output model for chart configs while setting sensible defaults and making fields optional
 
 ### Journey of a single request
-Excluding input and output validation models
 ```mermaid
 flowchart TD
     frontend["Frontend client"]
     path_handler["Path handler"]
-    loader@{ shape: procs, label: "Loader"}
-    metric_gen["Metric generator"]
-    transform_indiv["Individual transformation"]
+    seeder["Seeder"]
+    transform_indiv@{ shape: procs, label: "Individual transformation"}
     merge["Merge"]
     transform_collective["Collective transformation"]
     serialiser["Serialiser"]
-    artist@{ shape: procs, label: "Artist"}
+    loader@{ shape: procs, label: "Loaders"}
+    display["Display function"]
 
     frontend == "HTTP request" ==> path_handler
-             == "User input" ==> metric_gen
+             == "User input" ==> seeder
+             == "LazyFrame" ==> transform_indiv
+             == "User input" ==> loader
+             == "LazyFrame" ==> transform_indiv
 
-    subgraph "Utility wrapper called per entity"
-        metric_gen == "Query parameters" ==> loader
-                   == "LazyFrames" ==> metric_gen
-                   == "LazyFrame" ==> transform_indiv
-    end
 
     transform_indiv == "List of LazyFrames" ==> merge
-                    == "Merged LazyFrame" ==> transform_collective
+                    == "LazyFrame" ==> transform_collective
+                    == "LazyFrame" ==> display
                     == "LazyFrame" ==> serialiser
-                    == "Chart config model template" ==> artist
+                    == "Chart config model" ==> display
                     == "Chart config model" ==> frontend
-
-    transform_indiv -. "LazyFrame" .-> serialiser
-    metric_gen -. "LazyFrame" .-> serialiser
 ```
 
 ## Future directions
-### Analysing multiple submetrics simultaneously
+### Analysing multiple metrics simultaneously (on a different x-axis)
 Just request multiple endpoints!
 
-Since all requests return chart configs containing embedded series, they can be combined onto the same x-axis and legend on the client side. 
+Since all requests return chart configs containing embedded series, they can be combined on the client side. 
 
 Alternatively, this can be done on the server side by introducing an endpoint that accepts a request body specifying which individual requests to make and combine. This would be ideal for when an agent parses client requests.
 
-Once caching of external fetches is done, no redundant fetches will be required. All the requests can be parallelised.
+It would be best if all requests can be parallelised.
 
 ### Agent orchestration phase
 The vision is for an AI agent to handle the query lifecycle, so that free-text prompts can be parsed into internal API requests and combined into the final output.
@@ -176,5 +186,4 @@ If the planner agent is equipped with an MCP client, it can use MCP servers of e
 The existing data pipeline should stay intact so that data manipulation is kept deterministic, cheap, and fast.
 
 ## Revisit if
-- The combinations of analysis and display functions and their application to each submetric needs to be restricted to avoid crashing the pipeline. The number of entities also needs to be suffficient for a particular collective transformation.
-- Having all metrics at a single endpoint creates problems as we scale
+- The combinations of analysis and display functions and their application to each metric needs to be restricted to avoid crashing the pipeline. The number of entities also needs to be suffficient for a particular collective transformation.
