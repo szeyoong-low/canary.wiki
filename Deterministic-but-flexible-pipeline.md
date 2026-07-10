@@ -77,6 +77,8 @@ If a column is for an individual entity only, it must be tagged with its name in
 
 Atomic and composite transformation verbs will be stored in a library.
 
+A transformation should not leave behind "rough working" columns. We need to remove them at some point. We could select only displayed columns when serialising. Using Polars lazy API means they are never created in the first place. There is no risk of name clashes: as per the contract, any other column can be assumed to not exist. If a later transformation creates a column with the same name, it will simply overwrite it. However, we will need to update a list of displayed columns and thread it around. This nullifies any efficiency gains from exploiting lazy evaluation.
+
 #### Metric generation
 - Takes no arguments, calls the loaders, and creates a LazyFrame seeded with only two relevant columns: `[<key>, <entity>_<value>]`.
 
@@ -98,7 +100,7 @@ Atomic and composite transformation verbs will be stored in a library.
 
 ### Serialiser
 Output the dataset to be embedded in the `dataset.source` field of the chart config and fill in all other fields (including the index and chart title)
-- Cartesian: select displayed columns. It is unnecessary to drop unused columns as Polars lazy API will cull them eventually. There is no risk of column name clashes down the road. As per the contract, any other column can be assumed to not exist. If a later transformation creates a column with the same name, it will simply overwrite it.
+- Cartesian: simply convert the frame to the format ECharts expects
 - Tree: create parent-child relationships
 
 ### Artist
