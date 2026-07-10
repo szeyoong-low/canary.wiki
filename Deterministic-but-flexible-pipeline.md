@@ -73,10 +73,12 @@ These are functions that input and output LazyFrames, made by composing transfor
 - **Individual entity:** further calculations based purely on the submetric, e.g. percentage change, rolling average, normalise
 - **Collective:** further calculations that involve all individual entities, e.g. ratio, rank, benchmark
 
+If a column is for an individual entity only, it must be tagged with its name in the form `<entity>_<value>`. Otherwise, it is an aggregate over all entities.
+
 Atomic and composite transformation verbs will be stored in a library.
 
 #### Metric generation
-- Takes no arguments, calls the loaders, and creates a LazyFrame with only three relevant columns: `[symbol, key, value)]`. The symbol column identifies the individual entity being processed, which is helpful for merging later on. There is no memory cost to having it if we use Polars's lazy API.
+- Takes no arguments, calls the loaders, and creates a LazyFrame seeded with only two relevant columns: `[<key>, <entity>_<value>]`.
 
 #### Individual transformations (analysis functions)
 - The input is a wide LazyFrame, which the transformations may only extend.
@@ -88,11 +90,15 @@ Atomic and composite transformation verbs will be stored in a library.
 - This and merging are skipped if there's only one entity.
 
 ### Merger
-- Use Polars `concat`, which folds `vstack` over the individual frames (they will have the same schema)
+- Use Polars `concat`, which folds `align_frames` over the individual frames.
+- We use `align_full` over `vertical_relaxed` as:
+    - We eventually want individual columns for each series so that they can be plotted. While joining vertically seems more natural given that all data have the same schema, it produces a long frame. This forces me to use `group_by` or window calculations for collective transformations, and a pivot at the end to produce the necessary wide data for plotting
+    - Given that all columns share a key, having wide data makes it straightforward to compute collective transformations, for example the average of a quantity.
+- We use `align_full` over `align_left` because we cannot be sure which frame has all the keys. It is surprisingly common for there to be missing data, and we don't want to discard the data for all entities if data for one is missing. By making the terminal as informative as possible, we incur a performance cost.
 
 ### Serialiser
 Output the dataset to be embedded in the `dataset.source` field of the chart config and fill in all other fields (including the index and chart title)
-- Cartesian: select displayed columns. It is unnecessary to drop unused columns as Polars lazy API will cull them eventually. There is no risk of column name clashes down the road. As per the contract, anything other the three columns can be assumed to not exist. If a later transformation creates a column with the same name, it will simply overwrite it.
+- Cartesian: select displayed columns. It is unnecessary to drop unused columns as Polars lazy API will cull them eventually. There is no risk of column name clashes down the road. As per the contract, any other column can be assumed to not exist. If a later transformation creates a column with the same name, it will simply overwrite it.
 - Tree: create parent-child relationships
 
 ### Artist
@@ -170,4 +176,3 @@ The existing data pipeline should stay intact so that data manipulation is kept 
 ## Revisit if
 - The combinations of analysis and display functions and their application to each submetric needs to be restricted to avoid crashing the pipeline. The number of entities also needs to be suffficient for a particular collective transformation.
 - Having all metrics at a single endpoint creates problems as we scale
-- It is more effective to merge frames using `align_left`
