@@ -82,19 +82,19 @@ However, if there is no such data, this will be skipped and an empty frame will 
 In any case, the first frame loaded (by the seeder or analysis functions) will decide which keys are used for aligning. Every subsequent frame that seeks to be added to the main frame must contain this keyset, and only this keyset (so it must be wide, not long). Note that there may be multiple key columns, e.g. fiscal year and quarter.
 
 ### Analysis functions
-These input and output wide LazyFrames without modifying existing columns. They are implemented by composing transformation verbs and their composites from a library (Polars expressions under the hood). There are two kinds:
+These input and output wide LazyFrames without modifying existing columns, using a series of steps and their composites from a library (Polars expressions under the hood). They are specified as compositions of two kinds of transformations:
 
-- **Individual entity:** data or calculations involving a single entity, e.g. percentage change, rolling average, normalised
-- **Collective:** further calculations involving all individual entities, e.g. index to peer, rank, benchmark
+- **Individual entity:** base metrics or calculations involving a single entity, e.g. percentage change, rolling average, normalised
+- **Collective:** calculations involving all individual entities, e.g. index to peer, rank, benchmark
 
-If a column is for an individual entity only, it must be tagged with its name in the form `<entity>/<value>`. Otherwise, it is an aggregate over all entities. `<value>` is the analysis function with all slashes replaced with underscores.
+For now, collective transformations cannot be composed further.
 
-They should not remove "rough working" columns. Since the columns displayed are known upfront, we can select only displayed columns when serialising. Using Polars lazy API means they are never created in the first place. There is no risk of name clashes: as per the contract, any other column can be assumed to not exist. If a later transformation creates a column with the same name, it will simply overwrite it. A neat side effect is that we avoid redundant data fetches. The following section will explain this.
+Columns for analysis of individual entities must be tagged with their names in the form `<entity>/<value>`. Otherwise, they are aggregates over all entities. `<value>` is the sequence of transformations involved, separated with a `/` (which is how analysis functions are specified).
+
+They should not remove "rough working" columns or those of their dependencies. Since the columns displayed are known upfront, we can select only displayed columns when serialising. Using Polars lazy API means they are never created in the first place. There is no risk of name clashes: as per the contract, any column that is not a base quantity or a transformation output can be assumed to not exist. If a later transformation creates a column with the same name, it will simply overwrite it. A neat side effect is that we avoid redundant data fetches. The following section will explain this.
 
 #### Individual transformations
-- An analysis function must always be provided, even if it is to select a metric for viewing.
-
-There are various levels, and lower ones depend on higher ones:
+An analysis function must always be provided, even if it is to select a base metric for viewing. There are various levels, whereby lower ones depend on higher ones:
 - Level 1: 
     - `vwap`: simply select for viewing, with no transformation
     - `open-close-range`: requires `open` and `close`, one transformation
@@ -106,15 +106,18 @@ There are various levels, and lower ones depend on higher ones:
 - Level 4: applies three composed transformations
     - `vwap/returns/realised-volatility/normalise` 
 
-Each level depends on its immediately precedecessor, which is found by removing the prefix. If this is not available in the current table, their computation will be triggered. If the base metric is not available from the initial load, it will be fetched and/or calculated. This is neat because:
+Each level depends on its immediately precedecessor, which is the suffix. If this is not available in the current table, their computation will be triggered. If a base metric is not available from the initial load, it must be fetched and/or calculated. In other words, the dependency structure is a directed acyclic graph (DAG) and dependency resolution is recursive.
+
+This is neat because:
 - Since every level's output is consistently labelled, the predecessor search eliminates redundant external API fetches
-- The transformations become fully composable and the user does not need to wait for us to build composite transformations. It is on them to use it sensibly: if you give a fool Microsoft Excel, you will get gibberish.
+- The transformations become fully composable and the user does not need to wait for us to build analysis functions. It is on them to use it sensibly: if you give a fool Microsoft Excel, you will get gibberish.
 
 #### Collective transformations
 - Takes place after merging. This and merging are skipped if there's only one entity.
-- `vwap/returns/rank`: An individual transformation is always involved. In this case, `vwap/returns` is first executed, and `vwap/returns/rank` will be added to a list of collective transformations to be executed later.
+- `vwap/returns/rank`: Always depends on an individual transformation or base metric. In this case, `vwap/returns` is first executed, and `vwap/returns/rank` will be added to a list of collective transformations to be executed later.
 
 ### Merger
+- Right before merging, columns of individual entities must be prefixed with `<entity>/`
 - Use Polars `concat`, which folds `align_frames` over the individual frames.
 - We use `align_full` over `vertical_relaxed` as:
     - We eventually want individual columns for each series so that they can be plotted. While joining vertically seems more natural given that all data have the same schema, it produces a long frame. This forces me to use `group_by` or window calculations for collective transformations, and a pivot at the end to produce the necessary wide data for plotting
