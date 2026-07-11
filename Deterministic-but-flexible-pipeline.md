@@ -33,7 +33,7 @@ See [previous iterations of pipeline](https://github.com/szeyoong-low/canary/wik
     - Display function: line
     - Analysis function(s): realised volatility of returns and returns on vwap (volume-weighted average price)
     - Request: `/asset-price-daily/line?analysis=vwap/returns/normalise&analysis=vwap/returns/realised-volatility&symbol=AMZN&symbol=MSFT&...`
-- Only one router with one endpoint is needed to support the *entire* terminal's interface, as there is little variation in the pipeline.
+- Only one router with an endpoint for each metric group is needed to support the *entire* terminal's interface. There is some variation in the pipeline for each metric group, so the deep dive below will focus on that of time series, which is the most complete.
 
 ### Design choices shaping backend pipeline
 Most of the complexity lies in analysing individual entities as it may involve preliminary fetches, fetches from multiple data sources that need complex reconciliation, or multiple analysis functions. Merging multiple entities is relatively straightforward. As such, we would like to make as many simplifying assumptions and hardcoded elements as needed here to make it tractable.
@@ -45,11 +45,11 @@ Each request is also restricted to producing a single chart config. We can still
 Since they have limited variation, the collective transformations and display functions can have rigid interfaces that the flexible path handlers must satisfy.
 
 ### Pipeline component overview
-- **Fully general** - path handler, merger, chart config model
+- **Fully general** - chart config model
 - **Per external data source** - loader
 - **Per display function type** - serialiser
 - **Per display function** - display function
-- **Per metric group** - seeder
+- **Per metric group** - path handler, seeder, merger
 - **Per analysis function** - query model, analysis function
 - **Composable modules** - transformation verbs, model primitives
 
