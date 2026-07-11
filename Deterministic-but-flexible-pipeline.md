@@ -38,7 +38,7 @@ See [previous iterations of pipeline](https://github.com/szeyoong-low/canary/wik
 ### Design choices shaping backend pipeline
 Most of the complexity lies in analysing individual entities as it may involve preliminary fetches, fetches from multiple data sources that need complex reconciliation, or multiple analysis functions. Merging multiple entities is relatively straightforward. As such, we would like to make as many simplifying assumptions and hardcoded elements as needed here to make it tractable.
 
-For simplicity, each request can only analyse one group of entities on a single x-axis. This keeps the syntax of the request simple and best satisfies the semantics of REST by having each endpoint house a single resource. It also makes merging efficient by maintaining a constant key. This usually restricts the analysis functions to being closely related to the metric group, though we can still bring in non-related metrics as long as they are on the same x-axis and don't require a custom specification of entities (e.g. benchmark against the price of gold). The path handler orchestrates loads and transformations for each individual entity analysed using modular tools shared across metric groups.
+For simplicity, each request can only analyse one named group of entities uniformly on a single x-axis. This keeps the syntax of the request simple and best satisfies the semantics of REST by having each endpoint house a single resource. It also makes merging efficient by maintaining a constant key. This usually restricts the analysis functions to being closely related to the metric group, though we can still bring in non-related metrics without applying all the same analysis functions as long as they are on the same x-axis and don't require a custom specification of entities (e.g. benchmark against the price of gold). The path handler orchestrates loads and transformations for each individual entity analysed using modular tools shared across metric groups.
 
 Each request is also restricted to producing a single chart config. We can still have multiple charts within a single chart config, provided they use the same data. For example, we may want to show both a stacked column chart and a pie chart of a company's revenue product segmentation, or have both a treemap and a sunburst of US market capitalisation broken down by industry.
 
@@ -72,6 +72,8 @@ If a query parameter describing a collection like `industry`, `sector`, or `cate
 
 ### Seeder
 The metric group path parameter may trigger an initial load of data that necessarily forms the basis of all further analysis, e.g. daily share price statistics.
+
+This operations is shared by all entities to minimise network bottlenecks (which is already reduced by having a connection pool). This seed is left unpivoted (long) as-is and referenced read-only by each individual entity's analysis functions. This makes merging fast as the key range is kept minimal as otherwise the entire schema of the seed frame will be the key range. Loads during individual analysis will be entirely independent, so as to avoid synchronisation headaches.
 
 However, if there is no such data, this will be skipped and an empty frame will be used. For example, if the metric group is "company fundamentals", no load will be triggered as data can come from any number of endpoints (e.g. pre-calculated ratios vs raw financial statements).
 
@@ -136,7 +138,7 @@ flowchart TD
     frontend["Frontend client"]
     path_handler["Path handler"]
     decoder["Decoder"]
-    seeder@{ shape: procs, label: "Seeder"}
+    seeder["Seeder"]
     transform_indiv@{ shape: procs, label: "Individual transformation"}
     merger["Merger"]
     transform_collective["Collective transformation"]
@@ -147,11 +149,11 @@ flowchart TD
     frontend == "HTTP request" ==> path_handler
              == "User input" ==> decoder
              == "Entities" ==> seeder
+             == "LazyFrame" ==> transform_indiv
 
     subgraph "Per entity"
-        seeder == "LazyFrame" ==> transform_indiv
-               == "User input" ==> loader
-               == "LazyFrame" ==> transform_indiv
+    transform_indiv == "User input" ==> loader
+                    == "LazyFrame" ==> transform_indiv
     end
 
     transform_indiv == "List of LazyFrames" ==> merger
