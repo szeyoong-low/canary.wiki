@@ -32,7 +32,7 @@ See [previous iterations of pipeline](https://github.com/szeyoong-low/canary/wik
     - Metric type: daily share price
     - Display function: line
     - Analysis function(s): realised volatility of returns and returns on vwap (volume-weighted average price)
-    - Request: `/share-price-daily/line?analysis=vwap/returns/normalise&analysis=vwap/returns/realised-volatility&symbol=AMZN&symbol=MSFT&...`
+    - Request: `/asset-price-daily/line?analysis=vwap/returns/normalise&analysis=vwap/returns/realised-volatility&symbol=AMZN&symbol=MSFT&...`
 - Only one router with one endpoint is needed to support the *entire* terminal's interface, as there is little variation in the pipeline.
 
 ### Design choices shaping backend pipeline
@@ -67,10 +67,15 @@ Two levels of orchestration
 - Loaders should become per external data source and output a single [Polars LazyFrame](https://github.com/szeyoong-low/canary/wiki/Polars-for-data-processing)
 - They should tidy the data into a wide shape ([Wide data shape as default](https://github.com/szeyoong-low/canary/wiki/Wide-data-shape-as-default)). See examples in [sample data](https://github.com/szeyoong-low/canary/wiki/Sample-external-API-response) and see [Loaders specific to external data sources](https://github.com/szeyoong-low/canary/wiki/Loaders-specific-to-external-data-sources) for further details.
 
+### Decoder
+If a query parameter describing a collection like `industry`, `sector`, or `category` is provided, it may need to be decoded into its constituents.
+
 ### Seeder
 The metric path parameter may trigger an initial load of data that necessarily forms the basis of all further analysis, e.g. daily share price statistics.
 
 However, if there is no such data, this will be skipped and an empty frame will be used. For example, if the metric is "company fundamentals", no load will be triggered as data can come from any number of endpoints (e.g. pre-calculated ratios vs raw financial statements).
+
+In any case, the first frame loaded (by the seeder or analysis functions) will decide which keys are used for aligning. Every subsequent frame that seeks to be added to the main frame must contain this keyset, and only this keyset (so it must be wide, not long). Note that there may be multiple key columns, e.g. fiscal year and quarter.
 
 ### Analysis functions
 These input and output wide LazyFrames without modifying existing columns. They are implemented by composing transformation verbs and their composites from a library (Polars expressions under the hood). There are two kinds:
@@ -80,10 +85,10 @@ These input and output wide LazyFrames without modifying existing columns. They 
 
 If a column is for an individual entity only, it must be tagged with its name in the form `<entity>/<value>`. Otherwise, it is an aggregate over all entities. `<value>` is the analysis function with all slashes replaced with underscores.
 
-They should not remove "rough working" columns. Since the columns displayed are known upfront, we can select only displayed columns when serialising. Using Polars lazy API means they are never created in the first place. There is no risk of name clashes: as per the contract, any other column can be assumed to not exist. If a later transformation creates a column with the same name, it will simply overwrite it. A neat side effect is that we avoid redundant data fetches. The following section will make clear how this happens.
+They should not remove "rough working" columns. Since the columns displayed are known upfront, we can select only displayed columns when serialising. Using Polars lazy API means they are never created in the first place. There is no risk of name clashes: as per the contract, any other column can be assumed to not exist. If a later transformation creates a column with the same name, it will simply overwrite it. A neat side effect is that we avoid redundant data fetches. The following section will explain this.
 
 #### Individual transformations
-- An analysis function must always be provided, even if it is to select a quantity for viewing.
+- An analysis function must always be provided, even if it is to select a metric for viewing.
 
 There are various levels, and lower ones depend on higher ones:
 - Level 1: 
@@ -97,7 +102,7 @@ There are various levels, and lower ones depend on higher ones:
 - Level 4: applies three composed transformations
     - `vwap/returns/realised-volatility/normalise` 
 
-Each level depends on its immediately precedecessor, which is found by removing the prefix. If this is not available in the current table, their computation will be triggered. If the base quantity is not available from the initial load, it will be fetched and/or calculated. This is neat because:
+Each level depends on its immediately precedecessor, which is found by removing the prefix. If this is not available in the current table, their computation will be triggered. If the base metric is not available from the initial load, it will be fetched and/or calculated. This is neat because:
 - Since every level's output is consistently labelled, the predecessor search eliminates redundant external API fetches
 - The transformations become fully composable and the user does not need to wait for us to build composite transformations. It is on them to use it sensibly: if you give a fool Microsoft Excel, you will get gibberish.
 
@@ -109,7 +114,7 @@ Each level depends on its immediately precedecessor, which is found by removing 
 - Use Polars `concat`, which folds `align_frames` over the individual frames.
 - We use `align_full` over `vertical_relaxed` as:
     - We eventually want individual columns for each series so that they can be plotted. While joining vertically seems more natural given that all data have the same schema, it produces a long frame. This forces me to use `group_by` or window calculations for collective transformations, and a pivot at the end to produce the necessary wide data for plotting
-    - Given that all columns share a key, having wide data makes it straightforward to compute collective transformations, for example the average of a quantity.
+    - Given that all columns share a key, having wide data makes it straightforward to compute collective transformations, for example the average of a metric.
 - We use `align_full` over `align_left` because we cannot be sure which frame has all the keys. It is surprisingly common for there to be missing data, and we don't want to discard the data for all entities if data for one is missing. By making the terminal as informative as possible, we incur a performance cost.
 
 ### Serialiser
@@ -130,22 +135,26 @@ Output the dataset to be embedded in the `dataset.source` field of the chart con
 flowchart TD
     frontend["Frontend client"]
     path_handler["Path handler"]
-    seeder["Seeder"]
+    decoder["Decoder"]
+    seeder@{ shape: procs, label: "Seeder"}
     transform_indiv@{ shape: procs, label: "Individual transformation"}
-    merge["Merge"]
+    merger["Merger"]
     transform_collective["Collective transformation"]
     serialiser["Serialiser"]
     loader@{ shape: procs, label: "Loaders"}
     display["Display function"]
 
     frontend == "HTTP request" ==> path_handler
-             == "User input" ==> seeder
-             == "LazyFrame" ==> transform_indiv
-             == "User input" ==> loader
-             == "LazyFrame" ==> transform_indiv
+             == "User input" ==> decoder
+             == "Entities" ==> seeder
 
+    subgraph "Per entity"
+        seeder == "LazyFrame" ==> transform_indiv
+               == "User input" ==> loader
+               == "LazyFrame" ==> transform_indiv
+    end
 
-    transform_indiv == "List of LazyFrames" ==> merge
+    transform_indiv == "List of LazyFrames" ==> merger
                     == "LazyFrame" ==> transform_collective
                     == "LazyFrame" ==> display
                     == "LazyFrame" ==> serialiser
