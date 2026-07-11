@@ -33,7 +33,7 @@ See [previous iterations of pipeline](https://github.com/szeyoong-low/canary/wik
     - Display function: line
     - Analysis function(s): realised volatility of returns and returns on vwap (volume-weighted average price)
     - Request: `/asset-price-daily/line?analysis=vwap/returns/normalise&analysis=vwap/returns/realised-volatility&symbol=AMZN&symbol=MSFT&...`
-- Only one router with an endpoint for each metric group is needed to support the *entire* terminal's interface. There is some variation in the pipeline for each metric group, so the deep dive below will focus on that of time series, which is the most complete.
+- Only one router with a handler for each metric group is needed to support the *entire* terminal's interface. While it is possible to have only one handler, spliting them up simplifies the orchestration flow, allows us to make custom optimisations, and prevents unforeseen complications due to the coupling. There is some variation in the pipeline for each metric group, so the deep dive below will focus on that of time series, which is the most complete.
 
 ### Design choices shaping backend pipeline
 Most of the complexity lies in analysing individual entities as it may involve preliminary fetches, fetches from multiple data sources that need complex reconciliation, or multiple analysis functions. Merging multiple entities is relatively straightforward. As such, we would like to make as many simplifying assumptions and hardcoded elements as needed here to make it tractable.
@@ -68,12 +68,14 @@ Two levels of orchestration
 - They should tidy the data into a wide shape ([Wide data shape as default](https://github.com/szeyoong-low/canary/wiki/Wide-data-shape-as-default)). See examples in [sample data](https://github.com/szeyoong-low/canary/wiki/Sample-external-API-response) and see [Loaders specific to external data sources](https://github.com/szeyoong-low/canary/wiki/Loaders-specific-to-external-data-sources) for further details.
 
 ### Decoder
-If a query parameter describing a collection like `industry`, `sector`, or `category` is provided, it may need to be decoded into its constituents.
+If a query parameter describing a collection like an industry or a sector is provided, it may need to be decoded into its constituent entities.
 
 ### Seeder
-The metric group path parameter may trigger an initial load of data that necessarily forms the basis of all further analysis, e.g. daily share price statistics.
+The metric group path parameter may trigger an initial load of data that necessarily forms the basis of all further analysis, e.g. daily share price statistics. There are two ways to do this:
 
-This operations is shared by all entities to minimise network bottlenecks (which is already reduced by having a connection pool). This seed is left unpivoted (long) as-is and referenced read-only by each individual entity's analysis functions. This makes merging fast as the key range is kept minimal as otherwise the entire schema of the seed frame will be the key range. Loads during individual analysis will be entirely independent, so as to avoid synchronisation headaches.
+1. [Not allowed by most API endpoints] This operations is shared by all entities to minimise network bottlenecks (which is already reduced by having a connection pool). This seed is left unpivoted (long) as-is and referenced read-only by each individual entity's analysis functions. This makes merging fast as the key range is kept minimal as otherwise the entire schema of the seed frame will be the key range. Loads during individual analysis will be entirely independent, so as to avoid synchronisation headaches.
+
+2. Each individual entity seeds itself and mutates the frame. It is easy to merge the frames later on as we tag every column that is not the key with the entity's name.
 
 However, if there is no such data, this will be skipped and an empty frame will be used. For example, if the metric group is "company fundamentals", no load will be triggered as data can come from any number of endpoints (e.g. pre-calculated ratios vs raw financial statements).
 
@@ -138,7 +140,7 @@ flowchart TD
     frontend["Frontend client"]
     path_handler["Path handler"]
     decoder["Decoder"]
-    seeder["Seeder"]
+    seeder@{ shape: procs, label: "Seeder"}
     transform_indiv@{ shape: procs, label: "Individual transformation"}
     merger["Merger"]
     transform_collective["Collective transformation"]
@@ -149,11 +151,11 @@ flowchart TD
     frontend == "HTTP request" ==> path_handler
              == "User input" ==> decoder
              == "Entities" ==> seeder
-             == "LazyFrame" ==> transform_indiv
 
     subgraph "Per entity"
-    transform_indiv == "User input" ==> loader
-                    == "LazyFrame" ==> transform_indiv
+        seeder == "LazyFrame" ==> transform_indiv
+               == "User input" ==> loader
+               == "LazyFrame" ==> transform_indiv
     end
 
     transform_indiv == "List of LazyFrames" ==> merger
