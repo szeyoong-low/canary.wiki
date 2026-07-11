@@ -3,8 +3,8 @@ Just like in real-world financial terminals, a fixed set of analysis and display
 
 - Data transformations should be deterministic to maintain speed, reliability, and efficiency.
 - Flexibility is achieved by having the path handler orchestrate loads and transformations using user input as arguments.
-- Since metrics can share the same analysis functions, they are implemented as general and modular tools to maximise scalability.
-- Other components of the pipeline should receive inputs according to interfaces as much as possible so that they do grow linearly with the number of metrics supported.
+- Since different metric groups can share the same analysis functions, they are implemented as general and modular tools to maximise scalability.
+- Other components of the pipeline should receive inputs according to interfaces as much as possible so that they do grow linearly with the types of metrics supported.
 
 ## Context
 ### Outline of backend architecture
@@ -28,8 +28,8 @@ See [previous iterations of pipeline](https://github.com/szeyoong-low/canary/wik
 
 ## Reasoning and consequences
 ### Anatomy of a request
-- The metric type and display function are passed as path parameters. Analysis functions (along with other arguments) are passed as query parameters. For example,
-    - Metric type: daily share price
+- The metric group and display function are passed as path parameters. Analysis functions (along with other arguments) are passed as query parameters. For example,
+    - Metric group: daily share price
     - Display function: line
     - Analysis function(s): realised volatility of returns and returns on vwap (volume-weighted average price)
     - Request: `/asset-price-daily/line?analysis=vwap/returns/normalise&analysis=vwap/returns/realised-volatility&symbol=AMZN&symbol=MSFT&...`
@@ -38,7 +38,7 @@ See [previous iterations of pipeline](https://github.com/szeyoong-low/canary/wik
 ### Design choices shaping backend pipeline
 Most of the complexity lies in analysing individual entities as it may involve preliminary fetches, fetches from multiple data sources that need complex reconciliation, or multiple analysis functions. Merging multiple entities is relatively straightforward. As such, we would like to make as many simplifying assumptions and hardcoded elements as needed here to make it tractable.
 
-For simplicity, each request can only analyse one group of entities on a single x-axis. This keeps the syntax of the request simple and best satisfies the semantics of REST by having each endpoint house a single resource. It also makes merging efficient by maintaining a constant key. This usually restricts the analysis functions to being closely related to the metric type, though we can still bring in non-related metrics as long as they are on the same x-axis and don't require a custom specification of entities (e.g. benchmark against the price of gold). The path handler orchestrates loads and transformations for each individual entity analysed using modular tools shared across metric types.
+For simplicity, each request can only analyse one group of entities on a single x-axis. This keeps the syntax of the request simple and best satisfies the semantics of REST by having each endpoint house a single resource. It also makes merging efficient by maintaining a constant key. This usually restricts the analysis functions to being closely related to the metric group, though we can still bring in non-related metrics as long as they are on the same x-axis and don't require a custom specification of entities (e.g. benchmark against the price of gold). The path handler orchestrates loads and transformations for each individual entity analysed using modular tools shared across metric groups.
 
 Each request is also restricted to producing a single chart config. We can still have multiple charts within a single chart config, provided they use the same data. For example, we may want to show both a stacked column chart and a pie chart of a company's revenue product segmentation, or have both a treemap and a sunburst of US market capitalisation broken down by industry.
 
@@ -49,7 +49,7 @@ Since they have limited variation, the collective transformations and display fu
 - **Per external data source** - loader
 - **Per display function type** - serialiser
 - **Per display function** - display function
-- **Per metric type** - seeder
+- **Per metric group** - seeder
 - **Per analysis function** - query model, analysis function
 - **Composable modules** - transformation verbs, model primitives
 
@@ -60,7 +60,7 @@ Two levels of orchestration
 
 ### Query model
 - The arguments needed for loading, transforming, and displaying data must be provided by users as query parameters validated with Pydantic models.
-- The path handler's Pydantic model declares only what it needs for orchestration, e.g. metric, analysis functions, display function
+- The path handler's Pydantic model declares only what it needs for orchestration, e.g. metric group, analysis functions, display function
 - It then passes the query parameters to the analysis functions, which have their own Pydantic models.
 
 ### Loader
@@ -71,9 +71,9 @@ Two levels of orchestration
 If a query parameter describing a collection like `industry`, `sector`, or `category` is provided, it may need to be decoded into its constituents.
 
 ### Seeder
-The metric path parameter may trigger an initial load of data that necessarily forms the basis of all further analysis, e.g. daily share price statistics.
+The metric group path parameter may trigger an initial load of data that necessarily forms the basis of all further analysis, e.g. daily share price statistics.
 
-However, if there is no such data, this will be skipped and an empty frame will be used. For example, if the metric is "company fundamentals", no load will be triggered as data can come from any number of endpoints (e.g. pre-calculated ratios vs raw financial statements).
+However, if there is no such data, this will be skipped and an empty frame will be used. For example, if the metric group is "company fundamentals", no load will be triggered as data can come from any number of endpoints (e.g. pre-calculated ratios vs raw financial statements).
 
 In any case, the first frame loaded (by the seeder or analysis functions) will decide which keys are used for aligning. Every subsequent frame that seeks to be added to the main frame must contain this keyset, and only this keyset (so it must be wide, not long). Note that there may be multiple key columns, e.g. fiscal year and quarter.
 
@@ -163,7 +163,7 @@ flowchart TD
 ```
 
 ## Future directions
-### Analysing multiple metrics simultaneously (on a different x-axis)
+### Analysing multiple metric groups simultaneously (on a different x-axis)
 Just request multiple endpoints!
 
 Since all requests return chart configs containing embedded series, they can be combined on the client side. 
