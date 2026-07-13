@@ -55,8 +55,8 @@ Since they have limited variation, the collective transformations and display fu
 
 ### Path handler
 Two levels of orchestration
-- Individual entities: Call analysis functions which extract arguments from user input and plug them into transformation recipes, fetching data if necessary.
-- Collective: Call seeder, merge individual frames, serialise the data, and create chart.
+- Individual entities: Seed with data, call analysis functions which extract arguments from user input and plug them into transformations, fetching data if necessary.
+- Collective: Merge individual frames, serialise the data, and create chart.
 
 ### Query model
 - The arguments needed for loading, transforming, and displaying data must be provided by users as query parameters validated with Pydantic models.
@@ -77,12 +77,12 @@ The metric group path parameter may trigger an initial load of data that necessa
 
 2. Each individual entity seeds itself and mutates the frame. It is easy to merge the frames later on as we tag every column that is not the key with the entity's name.
 
-However, if there is no such data, this will be skipped and an empty frame will be used. For example, if the metric group is "company fundamentals", no load will be triggered as data can come from any number of endpoints (e.g. pre-calculated ratios vs raw financial statements).
+However, if there is no such data, this will be skipped. For example, if the metric group is "company fundamentals", no load will be triggered as data can come from any number of endpoints (e.g. pre-calculated ratios vs raw financial statements).
 
 In any case, the first frame loaded (by the seeder or analysis functions) will decide which keys are used for aligning. Every subsequent frame that seeks to be added to the main frame must contain this keyset, and only this keyset (so it must be wide, not long). Note that there may be multiple key columns, e.g. fiscal year and quarter.
 
 ### Analysis functions
-These input and output wide LazyFrames without modifying existing columns, using a series of steps and their composites from a library (Polars expressions under the hood). They are specified as compositions of two kinds of transformations:
+These input and output wide LazyFrames without modifying existing columns, using a series of steps (Polars functions and expressions). They are specified as compositions of two kinds of transformations:
 
 - **Individual entity:** base metrics or calculations involving a single entity, e.g. percentage change, rolling average, normalised
 - **Collective:** calculations involving all individual entities, e.g. index to peer, rank, benchmark
@@ -106,16 +106,14 @@ An analysis function must always be provided, even if it is to select a base met
 - Level 4: applies three composed transformations
     - `vwap/returns/realised-volatility/normalise` 
 
-Each level depends on its immediately precedecessor, which is the suffix. If this is not available in the current table, their computation will be triggered. If a base metric is not available from the initial load, it must be fetched and/or calculated. In other words, the dependency structure is a directed acyclic graph (DAG) and dependency resolution is recursive.
-
-If the first transformation is a list (e.g. `bid+ask/spread`), the next transformation must take this number of arguments and fuse them into a single metric. Otherwise, the specification will become very complex and messy.
-
-This is neat because:
+Each level depends on its immediately precedecessor, which is the suffix. If this is not available in the current table, their computation will be triggered. If a base metric is not available from the initial load, it must be fetched and/or calculated. In other words, the dependency structure is a directed acyclic graph (DAG) and dependency resolution is recursive. This is neat because:
 - Since every level's output is consistently labelled, the predecessor search eliminates redundant external API fetches
 - The transformations become fully composable and the user does not need to wait for us to build analysis functions. It is on them to use it sensibly: if you give a fool Microsoft Excel, you will get gibberish.
 
+If the first transformation is a list (e.g. `bid+ask/spread`), the next transformation must take this number of arguments and fuse them into a single metric. Otherwise, the specification will become very complex and messy.
+
 #### Collective transformations
-- Takes place after merging. This and merging are skipped if there's only one entity.
+- Takes place after merging.
 - `vwap/returns/rank`: Always depends on an individual transformation or base metric. In this case, `vwap/returns` is first executed, and `vwap/returns/rank` will be added to a list of collective transformations to be executed later.
 
 ### Merger
@@ -190,18 +188,11 @@ LangGraph is a framework for building stateful, multi-step AI workflows where ea
 - **Visualiser node:** uses tools to output JSON chart config, combining outputs from multiple requests if necessary
 - **Storyteller node:** LLM streams a brief insight about the data over SSE
 
-Each step yields an intermediate result the orchestrator passes on.
-If data fetch fails, the graph can retry or ask the user for clarification.
-
-- The agent should not handle anything beyond the recipes available.
-- The planning node of the agent pipeline should be fine-tuned to extract keywords from the user prompt and form queries to the backend pipeline.
-
-### MCP client
-MCP is a standard protocol for exposing tools and data to an LLM.
-
-If the planner agent is equipped with an MCP client, it can use MCP servers of external data sources that expose API endpoints as tools with schemas the model can call. For example, [Financial Modelling Prep](https://site.financialmodelingprep.com/developer/docs/mcp-server) has a server. This will make the planner node more effective.
+Each step yields an intermediate result the orchestrator passes on. If any step fails, the graph can retry or ask the user for clarification.
 
 The existing data pipeline should stay intact so that data manipulation is kept deterministic, cheap, and fast.
+- The agent should not handle anything beyond the tools available.
+- The planning node of the agent pipeline should be fine-tuned to extract keywords from the user prompt and form queries to the backend pipeline.
 
 ## Revisit if
 - The combinations of analysis and display functions and their application to each metric needs to be restricted to avoid crashing the pipeline. The number of entities also needs to be suffficient for a particular collective transformation.
