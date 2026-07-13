@@ -91,15 +91,15 @@ For now, collective transformations cannot be composed further.
 
 Columns for analysis of individual entities must be tagged with their names in the form `<entity>/<value>`. Otherwise, they are aggregates over all entities. `<value>` is the sequence of transformations involved, separated with a `/` (which is how analysis functions are specified).
 
-They should not remove "rough working" columns or those of their dependencies. Since the columns displayed are known upfront, we can select only displayed columns when serialising. Using Polars lazy API means they are never created in the first place. There is no risk of name clashes: as per the contract, any column that is not a base quantity or a transformation output can be assumed to not exist. If a later transformation creates a column with the same name, it will simply overwrite it. A neat side effect is that we avoid redundant data fetches. The following section will explain this.
+They should not remove "rough working" columns or those of their dependencies. Since the columns displayed are known upfront, we can select only displayed columns when serialising. Using Polars lazy API means they are never created in the first place. There is no risk of name clashes: as per the contract, any column that is not a base metric or a transformation output can be assumed to not exist. If a later transformation creates a column with the same name, it will simply overwrite it. A neat side effect is that we avoid redundant data fetches. The following section will explain this.
 
 #### Individual transformations
 An analysis function must always be provided, even if it is to select a base metric for viewing. There are various levels, whereby lower ones depend on higher ones:
 - Level 1: 
     - `vwap`: simply select for viewing, with no transformation
-    - `open-close-range`: requires `open` and `close`, one transformation
 - Level 2: apply one transformation
     - `vwap/returns`
+    - `bid+ask/spread`: requires `bid` and `ask`, one transformation (non-commutative)
 - Level 3: applies two composed transformations
     - `vwap/returns/normalise`
     - `vwap/returns/realised-volatility`
@@ -107,6 +107,8 @@ An analysis function must always be provided, even if it is to select a base met
     - `vwap/returns/realised-volatility/normalise` 
 
 Each level depends on its immediately precedecessor, which is the suffix. If this is not available in the current table, their computation will be triggered. If a base metric is not available from the initial load, it must be fetched and/or calculated. In other words, the dependency structure is a directed acyclic graph (DAG) and dependency resolution is recursive.
+
+If the first transformation is a list (e.g. `bid+ask/spread`), the next transformation must take this number of arguments and fuse them into a single metric. Otherwise, the specification will become very complex and messy.
 
 This is neat because:
 - Since every level's output is consistently labelled, the predecessor search eliminates redundant external API fetches
