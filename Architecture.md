@@ -1,6 +1,7 @@
 ## Frontend
 - [Organise charts as reports](https://github.com/szeyoong-low/canary/wiki/Organise-charts-as-reports)
 - [Single page app](https://github.com/szeyoong-low/canary/wiki/Single-page-app)
+- [Routes and components handle different fetches](https://github.com/szeyoong-low/canary/wiki/Routes-and-components-handle-different-fetches)
 
 ## Backend
 - [FastAPI as backend framework](https://github.com/szeyoong-low/canary/wiki/FastAPI-as-backend-framework)

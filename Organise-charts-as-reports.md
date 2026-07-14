@@ -30,3 +30,9 @@ Storing a unique ID (e.g. `/reports/<hash>`) means:
 - The database is simple as it only needs a table of charts and a table of workbooks to reference each other.
 
 In the beginning, this "hash" can be just a hardcoded value, e.g. `demo-1`. When the database is ready, this can be the report table's primary key.
+
+### Other frontend routes
+- `/charts` showing all of a user's charts that can be used in reports
+- `/reports` showing all of a user's reports
+- `/guide` explaining how to use the app and what charts can be generated
+- `/` should be a landing page for unauthenticated users (showing sample charts) and a personal home page for authenticated users (charts and notebooks)

@@ -15,7 +15,7 @@ The Vite CLI offers three React variants:
 This app is more like a dashboard than a content site.
 - When a new chart is generated, other charts and the sidebar should be unchanged.
 - When navigating between pages, the sidebar should be unchanged.
-Building it as a multi-page app that is server-rendered per route would require full-page reloads, losing the highly responsive feel of a native financial terminal.
+Building it as a server-rendered multi-page app would require full-page reloads, losing the highly responsive feel of a native financial terminal.
 
 ## No server-side features of meta-frameworks
 I used Next.js in my [last project](https://diner2050.vercel.app/). Since it was a simple CRUD app, I could render components server-side and build all API functionality using API routes. This time, I'm using React to focus on the fundamentals of components and routing without being overly reliant on a single meta-framework.
