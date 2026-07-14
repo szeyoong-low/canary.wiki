@@ -8,7 +8,7 @@ The frontend gets charts by communicating over HTTP with a separate REST backend
 The Vite CLI offers three React variants:
 - TypeScript
 - TypeScript + React Compiler
-- React Router v7
+- React Router
 
 ## Reasoning
 ### SPA over MPA
@@ -26,7 +26,7 @@ Having the frontend and backend interact via an interface affords me the freedom
 The React Compiler automatically inserts memoisation at build time, removing the need to write `useMemo`, `useCallback`, and `memo` manually. Memoisation is a simple yet potentially tedious optimisation that is not a priority given the large number of exciting features I have planned.
 
 ### React Router
-React Router gives client-side shallow navigation with a persistent layout shell. However, React Router v7 in the Vite CLI is a full-stack meta-framework that includes server-side rendering and server data loaders, just like Next.js. It should just be added as a library.
+React Router gives client-side shallow navigation with a persistent layout shell. However, React Router in the Vite CLI is a full-stack meta-framework that includes server-side rendering and server data loaders (framework mode), just like Next.js. It should just be added as a library (declarative or data mode).
 
 ## Revisit if
 If SEO becomes more important than having no full-page reloads, consider server-side rendering with Next.js and migrate the routing layer.
