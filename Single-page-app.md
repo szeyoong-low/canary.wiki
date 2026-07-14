@@ -1,0 +1,32 @@
+## Decision
+- Build the frontend as a Single Page Application (SPA)
+- Use Vite React TypeScript with React Compiler.
+
+## Context
+The frontend gets charts by communicating over HTTP with a separate REST backend that orchestrates agents and runs data pipelines.
+
+The Vite CLI offers three React variants:
+- TypeScript
+- TypeScript + React Compiler
+- React Router v7
+
+## Reasoning
+### SPA over MPA
+This app is more like a dashboard than a content site.
+- When a new chart is generated, other charts and the sidebar should be unchanged.
+- When navigating between pages, the sidebar should be unchanged.
+Building it as a multi-page app that is server-rendered per route would require full-page reloads, losing the highly responsive feel of a native financial terminal.
+
+## No server-side features of meta-frameworks
+I used Next.js in my [last project](https://diner2050.vercel.app/). Since it was a simple CRUD app, I could render components server-side and build all API functionality using API routes. This time, I'm using React to focus on the fundamentals of components and routing without being overly reliant on a single meta-framework.
+
+Having the frontend and backend interact via an interface affords me the freedom to make the best design choices for each without needing breaking changes. For example, I can leverage Python's strong data science ecosystem to build a backend optimised for my data pipeline.
+
+### React Compiler
+The React Compiler automatically inserts memoisation at build time, removing the need to write `useMemo`, `useCallback`, and `memo` manually. Memoisation is a simple yet potentially tedious optimisation that is not a priority given the large number of exciting features I have planned.
+
+### React Router
+React Router gives client-side shallow navigation with a persistent layout shell. However, React Router v7 in the Vite CLI is a full-stack meta-framework that includes server-side rendering and server data loaders, just like Next.js. It should just be added as a library.
+
+## Revisit if
+If SEO becomes more important than having no full-page reloads, consider server-side rendering with Next.js and migrate the routing layer.

@@ -1,9 +1,8 @@
 ## Frontend
-- [Single page app with URL query parameters](https://github.com/szeyoong-low/canary/wiki/Single-page-app-with-URL-query-parameters)
-- [React TypeScript as frontend framework](https://github.com/szeyoong-low/canary/wiki/React-TypeScript-as-frontend-framework)
+- [Organise charts as reports](https://github.com/szeyoong-low/canary/wiki/Organise-charts-as-reports)
+- [Single page app](https://github.com/szeyoong-low/canary/wiki/Single-page-app)
 
 ## Backend
-- [Separate frontend and backend](https://github.com/szeyoong-low/canary/wiki/Separate-frontend-and-backend)
 - [FastAPI as backend framework](https://github.com/szeyoong-low/canary/wiki/FastAPI-as-backend-framework)
 - [uv for Python dependency management](https://github.com/szeyoong-low/canary/wiki/uv-for-Python-dependency-management)
 - [Subdomain for API](https://github.com/szeyoong-low/canary/wiki/Subdomain-for-API)
