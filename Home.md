@@ -7,13 +7,13 @@ The frontend is hosted at [canary.markets](https://canary.markets), the backend 
 ### Tech stack 
 | Layer | Choice |
 |---|---|
-| Frontend | React (Compiler), TypeScript, Vite, React Router, Apache ECharts, Tailwind CSS |
-| Backend | FastAPI, Python 3.12, httpx, asyncio, Pydantic, Coloraide, Postman (testing) |
+| Frontend | React (Compiler), TypeScript, Vite, React Router, Apache ECharts, Tailwind CSS, Base UI |
+| Backend | FastAPI, Python 3.12, httpx, Pydantic, Postman (testing) |
 | Data sources | Financial Modelling Prep |
 | Data processing | Polars |
 | Deployment | Vercel (frontend), Railway (backend), Docker (config-as-code), Cloudflare (DNS host, proxying) |
 | Package manager | npm (frontend), uv (backend) |
-| CI/CD | Git, GitHub (Actions), ruff, eslint, prettier |
+| CI/CD | Git, GitHub (Actions), ruff, eslint |
 | Testing | pytest (asyncio), unittest (mock) |
 | Coding agent | Claude Code (Skills, MCP) |
 | Design & presentation | Figma, Mermaid |
