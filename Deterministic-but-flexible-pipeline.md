@@ -180,17 +180,9 @@ Alternatively, this can be done on the server side by introducing an endpoint th
 It would be best if all requests can be parallelised.
 
 ### Agent orchestration phase
-The vision is for an AI agent to handle the query lifecycle, so that free-text prompts can be parsed into internal API requests and combined into the final output.
+The vision is for an AI agent to handle the query lifecycle, so that users can interact with the backend through free text.
 
-LangGraph is a framework for building stateful, multi-step AI workflows where each node is either an LLM call or a tool call (Python functions), and edges define the control flow between them. 
-
-- **Planner node:** LLM parses query and forms an internal API request
-- **Visualiser node:** uses tools to output JSON chart config, combining outputs from multiple requests if necessary
-- **Storyteller node:** LLM streams a brief insight about the data over SSE
-
-Each step yields an intermediate result the orchestrator passes on. If any step fails, the graph can retry or ask the user for clarification.
-
-The existing data pipeline should stay intact so that data manipulation is kept deterministic, cheap, and fast.
+The existing data pipeline should stay intact so that data manipulation is kept deterministic, cheap, testable, and fast.
 - The agent should not handle anything beyond the tools available.
 - The planning node of the agent pipeline should be fine-tuned to extract keywords from the user prompt and form queries to the backend pipeline.
 
