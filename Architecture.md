@@ -14,6 +14,10 @@
 - [Wide data shape as default](https://github.com/szeyoong-low/canary/wiki/Wide-data-shape-as-default)
 - [Loaders specific to external data sources](https://github.com/szeyoong-low/canary/wiki/Loaders-specific-to-external-data-sources)
 
+## AI Agent
+- [Pivot backend away from REST](https://github.com/szeyoong-low/canary/wiki/Pivot-backend-away-from-REST)
+- [Open source models call tools](https://github.com/szeyoong-low/canary/wiki/Open-source-models-call-tools)
+
 ## Deployment
 - [Dockerfiles for deployment config](https://github.com/szeyoong-low/canary/wiki/Dockerfiles-for-deployment-config)
 
