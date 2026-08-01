@@ -99,18 +99,18 @@ An analysis function must always be provided, even if it is to select a base met
     - `vwap`: simply select for viewing, with no transformation
 - Level 2: apply one transformation
     - `vwap/returns`
-    - `bid+ask/spread`: requires `bid` and `ask`, one transformation (non-commutative)
+    - `bid,ask/spread`: requires `bid` and `ask`, one transformation (non-commutative)
 - Level 3: applies two composed transformations
     - `vwap/returns/normalise`
     - `vwap/returns/realised-volatility`
 - Level 4: applies three composed transformations
     - `vwap/returns/realised-volatility/normalise` 
 
-Each level depends on its immediately precedecessor, which is the suffix. If this is not available in the current table, their computation will be triggered. If a base metric is not available from the initial load, it must be fetched and/or calculated. In other words, the dependency structure is a directed acyclic graph (DAG) and dependency resolution is recursive. This is neat because:
+Each level depends on its immediate precedecessor, which is the suffix. If this is not available in the current table, their computation will be triggered. If a base metric is not available from the initial load, it must be fetched and/or calculated. In other words, the dependency structure is a directed acyclic graph (DAG) and dependency resolution is recursive. This is neat because:
 - Since every level's output is consistently labelled, the predecessor search eliminates redundant external API fetches
 - The transformations become fully composable and the user does not need to wait for us to build analysis functions. It is on them to use it sensibly: if you give a fool Microsoft Excel, you will get gibberish.
 
-If the first transformation is a list (e.g. `bid+ask/spread`), the next transformation must take this number of arguments and fuse them into a single metric. Otherwise, the specification will become very complex and messy.
+If the first transformation is a list (e.g. `bid,ask/spread`), the next transformation must take this number of arguments and fuse them into a single metric. Otherwise, the specification will become very complex and messy.
 
 #### Collective transformations
 - Takes place after merging.

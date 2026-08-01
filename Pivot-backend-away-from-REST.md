@@ -16,8 +16,25 @@ To help with schema generation, these functions should take all arguments needed
 
 On top of the existing bespoke Pydantic models used by analysis functions, the top-level function will validate its arguments with a Pydantic model. Arguments will be gathered into a `dict[str, Any]` and passed around just like `QueryParams` is now. This plain dictionary can hold collections, so we just take a list where it is possible to pass in multiple values for a query parameter (no more multi-dict shenanigans). For simplicity, we assume that if two analysis functions share the same parameters, they will be passed the same arguments. This will no longer be an issue once [the specification of analysis functions as expression trees](https://github.com/szeyoong-low/canary/issues/55) allows arguments to be scoped.
 
+### Documentation of tool schema fields
+Examples should be given whenever possible.
+
+- System prompt: Grammar
+    - What analysis functions are, how they should be composed, what is invalid
+
+- Function docstring: Tool description
+    - What this metric group is for
+
+- Field descriptions: Vocabulary
+    - Valid base metrics for this metric group, what is valid
+    - Allowed values: base metrics, collective and individual
+
+- Model docstrings: Conditional requirement
+
+- Analysis function docstrings
+
 ### Custom errors
-A malformed analysis or a model hallucination should be handed back to the model as a tool result so it can retry or ask for clarification. It should be replaced with a custom exception (e.g. `AnalysisError`) that along with Pydantic's `ValidationError` is translated at the boundary to a `HTTPException` in the REST API or a tool error in LangGraph to prompt a re-try. Other non-recoverable errors should be propagated all the way up.
+Fault tolerance is achieved by allowing the model to see errors and correct them. A malformed analysis or a model hallucination should be handed back to the model as a tool result so it can retry or ask for clarification. It should be replaced with a custom exception (e.g. `AnalysisError`) that along with Pydantic's `ValidationError` is translated at the boundary to a `HTTPException` in the REST API or a tool error in LangGraph to prompt a re-try. Other non-recoverable errors should be propagated all the way up.
 
 ### Deprecation of existing REST API
 Once the agentic pipeline is ready, the path handlers will cease to be exposed as a REST API.
@@ -27,6 +44,9 @@ Once the agentic pipeline is ready, the path handlers will cease to be exposed a
 - This also affords me the freedom to change how charts are specified for the orchestrators, as these are now internal implementation details.
 
 During the transition, the REST API will serve as a wrapper over the tool functions to allow for easy testing. The endpoints will simply pass raw path and query parameters. An multi-dict to dict adapter is needed.
+
+### Revisit if
+- [The specification of analysis functions as expression trees](https://github.com/szeyoong-low/canary/issues/55) is materialised
 
 ### References
 - [Tools and Function Calling - LangChain DeepWiki](https://deepwiki.com/langchain-ai/langchain/2.3-tools-and-function-calling)

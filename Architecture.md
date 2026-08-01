@@ -17,6 +17,7 @@
 ## AI Agent
 - [Pivot backend away from REST](https://github.com/szeyoong-low/canary/wiki/Pivot-backend-away-from-REST)
 - [Open source models call tools](https://github.com/szeyoong-low/canary/wiki/Open-source-models-call-tools)
+- [LangGraph agent orchestration](https://github.com/szeyoong-low/canary/wiki/LangGraph-agent-orchestration)
 
 ## Deployment
 - [Dockerfiles for deployment config](https://github.com/szeyoong-low/canary/wiki/Dockerfiles-for-deployment-config)
