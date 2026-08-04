@@ -15,16 +15,16 @@ See [previous iterations of pipeline](https://github.com/szeyoong-low/canary/wik
 ### Example analysis functions, display functions and metrics
 - Comparison of competitors' P/E ratio: data loaded from multiple sources (ranking bump chart, time series with dynamic axis, indexed to 100, benchmark against group average)
     - Individual: customised merge to reconcile two data sources that are not easily aligned (price time series with latest quarterly earnings)
-    - Collective: simple vertical stacking/horizontal alignment
+    - Aggregate: simple vertical stacking/horizontal alignment
 - Company's revenue split by product segment (stacked area chart, share of total, ranking bump chart, time axis slider, simultaneous pie chart)
     - Individual: simple fetch from one source
-    - Collective: only operate on a single entity's data to produce what is required by display function
+    - Aggregate: only operate on a single entity's data to produce what is required by display function
 - Market capitalisation/market share breakdown (treemap, sunburst)
     - Individual: preliminary fetch to get categories, then simple fetch per source
-    - Collective: simple vertical stacking
+    - Aggregate: simple vertical stacking
 - Market volatility and returns:
     - Individual: simple data fetch per source, transformations to produce 2 columns
-    - Collective: simple vertical stacking/horizontal alignment
+    - Aggregate: simple vertical stacking/horizontal alignment
 
 ## Reasoning and consequences
 ### Anatomy of a request
@@ -42,7 +42,7 @@ For simplicity, each request can only analyse one named group of entities unifor
 
 Each request is also restricted to producing a single chart config. We can still have multiple charts within a single chart config, provided they use the same data. For example, we may want to show both a stacked column chart and a pie chart of a company's revenue product segmentation, or have both a treemap and a sunburst of US market capitalisation broken down by industry.
 
-Since they have limited variation, the collective transformations and display functions can have rigid interfaces that the flexible path handlers must satisfy.
+Since they have limited variation, the aggregate transformations and display functions can have rigid interfaces that the flexible path handlers must satisfy.
 
 ### Pipeline component overview
 - **Fully general** - chart config model
@@ -56,7 +56,7 @@ Since they have limited variation, the collective transformations and display fu
 ### Path handler
 Two levels of orchestration
 - Individual entities: Seed with data, call analysis functions which extract arguments from user input and plug them into transformations, fetching data if necessary.
-- Collective: Merge individual frames, serialise the data, and create chart.
+- Aggregate: Merge individual frames, serialise the data, and create chart.
 
 ### Query model
 - The arguments needed for loading, transforming, and displaying data must be provided by users as query parameters validated with Pydantic models.
@@ -85,9 +85,9 @@ In any case, the first frame loaded (by the seeder or analysis functions) will d
 These input and output wide LazyFrames without modifying existing columns, using a series of steps (Polars functions and expressions). They are specified as compositions of two kinds of transformations:
 
 - **Individual entity:** base metrics or calculations involving a single entity, e.g. percentage change, rolling average, normalised
-- **Collective:** calculations involving all individual entities, e.g. index to peer, rank, benchmark
+- **Aggregate:** calculations involving all individual entities, e.g. index to peer, rank, benchmark
 
-For now, collective transformations cannot be composed further.
+For now, aggregate transformations cannot be composed further.
 
 Columns for analysis of individual entities must be tagged with their names in the form `<entity>/<value>`. Otherwise, they are aggregates over all entities. `<value>` is the sequence of transformations involved, separated with a `/` (which is how analysis functions are specified).
 
@@ -112,16 +112,16 @@ Each level depends on its immediate precedecessor, which is the suffix. If this 
 
 If the first transformation is a list (e.g. `bid,ask/spread`), the next transformation must take this number of arguments and fuse them into a single metric. Otherwise, the specification will become very complex and messy.
 
-#### Collective transformations
+#### Aggregate transformations
 - Takes place after merging.
-- `vwap/returns/rank`: Always depends on an individual transformation or base metric. In this case, `vwap/returns` is first executed, and `vwap/returns/rank` will be added to a list of collective transformations to be executed later.
+- `vwap/returns/rank`: Always depends on an individual transformation or base metric. In this case, `vwap/returns` is first executed, and `vwap/returns/rank` will be added to a list of aggregate transformations to be executed later.
 
 ### Merger
 - Right before merging, columns of individual entities must be prefixed with `<entity>/`
 - Use Polars `concat`, which folds `align_frames` over the individual frames.
 - We use `align_full` over `vertical_relaxed` as:
-    - We eventually want individual columns for each series so that they can be plotted. While joining vertically seems more natural given that all data have the same schema, it produces a long frame. This forces me to use `group_by` or window calculations for collective transformations, and a pivot at the end to produce the necessary wide data for plotting
-    - Given that all columns share a key, having wide data makes it straightforward to compute collective transformations, for example the average of a metric.
+    - We eventually want individual columns for each series so that they can be plotted. While joining vertically seems more natural given that all data have the same schema, it produces a long frame. This forces me to use `group_by` or window calculations for aggregate transformations, and a pivot at the end to produce the necessary wide data for plotting
+    - Given that all columns share a key, having wide data makes it straightforward to compute aggregate transformations, for example the average of a metric.
 - We use `align_full` over `align_left` because we cannot be sure which frame has all the keys. It is surprisingly common for there to be missing data, and we don't want to discard the data for all entities if data for one is missing. By making the terminal as informative as possible, we incur a performance cost.
 
 ### Serialiser
@@ -146,7 +146,7 @@ flowchart TD
     seeder@{ shape: procs, label: "Seeder"}
     transform_indiv@{ shape: procs, label: "Individual transformation"}
     merger["Merger"]
-    transform_collective["Collective transformation"]
+    transform_aggregate["Aggregate transformation"]
     serialiser["Serialiser"]
     loader@{ shape: procs, label: "Loaders"}
     display["Display function"]
@@ -162,7 +162,7 @@ flowchart TD
     end
 
     transform_indiv == "List of LazyFrames" ==> merger
-                    == "LazyFrame" ==> transform_collective
+                    == "LazyFrame" ==> transform_aggregate
                     == "LazyFrame" ==> display
                     == "LazyFrame" ==> serialiser
                     == "Chart config model" ==> display
@@ -187,4 +187,4 @@ The existing data pipeline should stay intact so that data manipulation is kept 
 - The planning node of the agent pipeline should be fine-tuned to extract keywords from the user prompt and form queries to the backend pipeline.
 
 ## Revisit if
-- The combinations of analysis and display functions and their application to each metric needs to be restricted to avoid crashing the pipeline. The number of entities also needs to be suffficient for a particular collective transformation.
+- The combinations of analysis and display functions and their application to each metric needs to be restricted to avoid crashing the pipeline. The number of entities also needs to be suffficient for a particular aggregate transformation.

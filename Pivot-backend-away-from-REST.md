@@ -27,7 +27,7 @@ Examples should be given whenever possible.
 
 - Field descriptions: Vocabulary
     - Valid base metrics for this metric group, what is valid
-    - Allowed values: base metrics, collective and individual
+    - Allowed values: base metrics, aggregate and individual
 
 - Model docstrings: Conditional requirement
 

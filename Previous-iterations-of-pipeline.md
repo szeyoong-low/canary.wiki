@@ -97,7 +97,7 @@ There are two broad layouts of data:
 - Wide (i.e. `[<index>..., <values>...]`)
 - Long (i.e. `[<index>..., <key>, <values>...]`)
 
-The wide shape works perfectly for Cartesian charts but makes it difficult for other chart types. The long shape will enable the creation of non-series-based charts like sankeys and treemaps (may not be necessary, we can leave it to be a collective transform). From researching the data sources at my disposal, I realised that the vast majority of visualisations I can produce are Cartesian. In the interest of performance, the common case should be made as fast as possible. Long frames will require the use of `group_by` and `over` instead of direct column operations.
+The wide shape works perfectly for Cartesian charts but makes it difficult for other chart types. The long shape will enable the creation of non-series-based charts like sankeys and treemaps (may not be necessary, we can leave it to be a aggregate transform). From researching the data sources at my disposal, I realised that the vast majority of visualisations I can produce are Cartesian. In the interest of performance, the common case should be made as fast as possible. Long frames will require the use of `group_by` and `over` instead of direct column operations.
 
 When planning out the data pipeline, I read [Tidy Data (Hadley Wickham)](https://tidyr.tidyverse.org/articles/tidy-data.html), which recommends against having values as columns. For example, if we have a dataset on a company's revenue segmented by product, we should represent the revenue for each product as a key-value pair. Since the set of variables observed changes greatly, using a long data shape could avoid the creation of sparse frames which are not memory friendly. However, the full series for each product segment with zeros imputed for nulls is still needed for the serialisation. The supposed memory disadvantage can be avoided by using Polar's lazy interface, so that memory is not actually needed for much of the pipeline.
 
@@ -118,7 +118,7 @@ As such, the wide shape will be used as the default, though support for the long
     - For example, to compute a P/E ratio from scratch, the stock price, net income, and total outstanding shares need to be fetched from three different endpoints.
 - The output should be a wide LazyFrame, and the identifying index should be included. This takes care of the case if there are multiple metrics needed. There is no cost to having these extra columns if we use Polar's lazy API.
 
-#### Collective transforms
+#### Aggregate transforms
 - Allow the merger to transform all individual entities as a whole
 - The output should be ready for serialiser's consumption
 
@@ -135,8 +135,8 @@ flowchart TD
     loader@{ shape: procs, label: "Loaders\n(per external API + data shape)"}
     merge_indiv["Merge (per merge style)"]
     transform_indiv["Individual transform\n(per analysis function +\ndata shape)"]
-    merge_collective["Merge (per merge style)"]
-    transform_collective["Collective transform\n(per analysis function +\ndata shape)"]
+    merge_aggregate["Merge (per merge style)"]
+    transform_aggregate["Aggregate transform\n(per analysis function +\ndata shape)"]
     serialise["Serialise (per router)"]
     echarts_model["Echarts model (per router)"]
 
@@ -149,8 +149,8 @@ flowchart TD
                -->|"Merged LazyFrame"| transform_indiv
     end
 
-    transform_indiv -->|List of Lazyframes| merge_collective
-                    -->|Merged LazyFrame| transform_collective
+    transform_indiv -->|List of Lazyframes| merge_aggregate
+                    -->|Merged LazyFrame| transform_aggregate
                     -->|List of series| serialise
                     -->|Echarts config JSON| echarts_model
                     -->|Echarts config JSON| frontend
@@ -161,7 +161,7 @@ flowchart TD
 
 ### Weaknesses
 This can definitely work, but it made two unnecessary assumptions:
-1. That we cannot analyse more than one "submetric". Take daily stock prices: as a consequence, if we want candlesticks, we can't apply any further analysis. Also, some collective transformations will mutate values for individual entities (e.g. rank) while others may not (e.g. benchmark against average).
+1. That we cannot analyse more than one "submetric". Take daily stock prices: as a consequence, if we want candlesticks, we can't apply any further analysis. Also, some aggregate transformations will mutate values for individual entities (e.g. rank) while others may not (e.g. benchmark against average).
 2. Charts can be tacked on as series. This makes it difficult to space out multiple charts optimally and places a huge burden on the serialiser to initialise the many fields of a chart config.
 
 ### Anatomy of a request
@@ -180,7 +180,7 @@ For simplicity, each request can only analyse a single submetric on a single x-a
 
 Each request is also restricted to producing a single chart config. A chart may still present different analysis of a single submetric, such as the volatility and returns of a stock over time. We still allow having multiple charts within a single chart config, provided they use exactly the same data. For example, we may want to show both a stacked column chart and a pie chart of a company's revenue product segmentation, or have both a treemap and a sunburst of US market capitalisation broken down by industry. It is on the user to not clutter the output.
 
-Since they have limited variation, the collective transformations and display functions can have rigid interfaces that the flexible path handlers must satisfy.
+Since they have limited variation, the aggregate transformations and display functions can have rigid interfaces that the flexible path handlers must satisfy.
 
 ### Pipeline component overview
 - **Fully general** - path handler, merger
@@ -208,7 +208,7 @@ Since they have limited variation, the collective transformations and display fu
 These are functions that input and output LazyFrames, made by composing transformation verbs (which are Polars expressions). There are three kinds:
 - **Metric generation:** calculating the submetric that forms the basis of all further analysis, e.g. capex-revenue ratio
 - **Individual entity:** further calculations based purely on the submetric, e.g. percentage change, rolling average, normalise
-- **Collective:** further calculations that involve all individual entities, e.g. ratio, rank, benchmark
+- **Aggregate:** further calculations that involve all individual entities, e.g. ratio, rank, benchmark
 
 If a column is for an individual entity only, it must be tagged with its name in the form `<entity>_<value>`. Otherwise, it is an aggregate over all entities.
 
@@ -221,7 +221,7 @@ Atomic and composite transformation verbs will be stored in a library.
 - The input is a wide LazyFrame, which the transformations may only extend.
 - Skipped if no analysis functions are provided
 
-#### Collective transformations (analysis functions)
+#### Aggregate transformations (analysis functions)
 - Takes place after merging
 - The input is a wide LazyFrame, which the transformations may only extend.
 - This and merging are skipped if there's only one entity.
@@ -229,8 +229,8 @@ Atomic and composite transformation verbs will be stored in a library.
 ### Merger
 - Use Polars `concat`, which folds `align_frames` over the individual frames.
 - We use `align_full` over `vertical_relaxed` as:
-    - We eventually want individual columns for each series so that they can be plotted. While joining vertically seems more natural given that all data have the same schema, it produces a long frame. This forces me to use `group_by` or window calculations for collective transformations, and a pivot at the end to produce the necessary wide data for plotting
-    - Given that all columns share a key, having wide data makes it straightforward to compute collective transformations, for example the average of a quantity.
+    - We eventually want individual columns for each series so that they can be plotted. While joining vertically seems more natural given that all data have the same schema, it produces a long frame. This forces me to use `group_by` or window calculations for aggregate transformations, and a pivot at the end to produce the necessary wide data for plotting
+    - Given that all columns share a key, having wide data makes it straightforward to compute aggregate transformations, for example the average of a quantity.
 - We use `align_full` over `align_left` because we cannot be sure which frame has all the keys. It is surprisingly common for there to be missing data, and we don't want to discard the data for all entities if data for one is missing. By making the terminal as informative as possible, we incur a performance cost.
 
 ### Serialiser
@@ -255,7 +255,7 @@ flowchart TD
     metric_gen["Metric generator"]
     transform_indiv["Individual transformation"]
     merge["Merge"]
-    transform_collective["Collective transformation"]
+    transform_aggregate["Aggregate transformation"]
     serialiser["Serialiser"]
     artist@{ shape: procs, label: "Artist"}
 
@@ -269,7 +269,7 @@ flowchart TD
     end
 
     transform_indiv == "List of LazyFrames" ==> merge
-                    == "Merged LazyFrame" ==> transform_collective
+                    == "Merged LazyFrame" ==> transform_aggregate
                     == "LazyFrame" ==> serialiser
                     == "Chart config model template" ==> artist
                     == "Chart config model" ==> frontend
