@@ -13,10 +13,9 @@ But what drove me to switch is its superior type checking support.
 Consider the following code that attempts to call methods and functions on entries of a Pandas `DataFrame`.
 
 ```python
-dates = pd.date_range('1/1/2000', periods=8)
+dates = pd.date_range("1/1/2000", periods=8)
 
-df_pandas = pd.DataFrame(np.random.randn(8, 1),
-                  index=dates, columns=['A'])
+df_pandas = pd.DataFrame(np.random.randn(8, 1), index=dates, columns=["A"])
 
 for timestamp, data in df_pandas.iterrows():
     print(timestamp.year, float(data))

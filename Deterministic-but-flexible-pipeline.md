@@ -10,7 +10,7 @@ Just like in real-world financial terminals, a fixed set of analysis and display
 ### Outline of backend architecture
 The backend is a GET-only REST API only accessed by the frontend. It uses incoming HTTP requests to fetch data from an external data source before manipulating it and returning a chart config.
 
-See [previous iterations of pipeline](https://github.com/szeyoong-low/canary/wiki/Previous-iterations-of-pipeline) for a deep dive of the previous two versions.
+See [previous iterations of pipeline](https://github.com/szeyoong-low/canary/wiki/Previous-iterations-of-pipeline) for a deep dive of the design process.
 
 ### Example analysis functions, display functions and metrics
 - Comparison of competitors' P/E ratio: data loaded from multiple sources (ranking bump chart, time series with dynamic axis, indexed to 100, benchmark against group average)
@@ -37,6 +37,8 @@ See [previous iterations of pipeline](https://github.com/szeyoong-low/canary/wik
 
 ### Design choices shaping backend pipeline
 Most of the complexity lies in analysing individual entities as it may involve preliminary fetches, fetches from multiple data sources that need complex reconciliation, or multiple analysis functions. Merging multiple entities is relatively straightforward. As such, we would like to make as many simplifying assumptions and hardcoded elements as needed here to make it tractable.
+
+While it is true that there are many possible permutations of metric groups and display functions, it is far more straightforward to make metric groups satisfy interfaces of display functions if we have more control over how they ingest and process data. Also, display functions often have identical interfaces, e.g. treemaps and sunbursts, which makes the dispatch table pattern an effective solution.
 
 For simplicity, each request can only analyse one named group of entities uniformly on a single x-axis. This keeps the syntax of the request simple and best satisfies the semantics of REST by having each endpoint house a single resource. It also makes merging efficient by maintaining a constant key. This usually restricts the analysis functions to being closely related to the metric group, though we can still bring in non-related metrics without applying all the same analysis functions as long as they are on the same x-axis and don't require a custom specification of entities (e.g. benchmark against the price of gold). The path handler orchestrates loads and transformations for each individual entity analysed using modular tools shared across metric groups.
 

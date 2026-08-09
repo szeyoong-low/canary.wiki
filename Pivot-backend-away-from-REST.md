@@ -14,7 +14,7 @@ Besides the two FastAPI/Starlette types they use, `QueryParams` and `HTTPExcepti
 
 To help with schema generation, these functions should take all arguments needed for orchestration. The ones needed by individual analysis functions will be composed into the top-level model and made optional (just for Pydantic argument schema generation, their descriptions will note when they are needed). To achieve this, composition will be done by Pydantic's `create_model` iterating over each model's `model_fields` and rebuilding as optional, instead of inheritance. Analysis functions will use their individual models for validation as per the status quo.
 
-On top of the existing bespoke Pydantic models used by analysis functions, the top-level function will validate its arguments with a Pydantic model. Arguments will be gathered into a `dict[str, Any]` and passed around just like `QueryParams` is now. This plain dictionary can hold collections, so we just take a list where it is possible to pass in multiple values for a query parameter (no more multi-dict shenanigans). For simplicity, we assume that if two analysis functions share the same parameters, they will be passed the same arguments. This will no longer be an issue once [the specification of analysis functions as expression trees](https://github.com/szeyoong-low/canary/issues/55) allows arguments to be scoped.
+On top of the existing bespoke Pydantic models used by analysis functions, the top-level function will validate its arguments with a Pydantic model. Arguments will be gathered into a `dict[str, Any]` and passed around just like `QueryParams` is now. This plain dictionary can hold collections, so we just take a list where it is possible to pass in multiple values for a query parameter (no more multi-dict shenanigans). For simplicity, we assume that if two analysis functions share the same parameters, they will be passed the same arguments. This will no longer be an issue once [the specification of analysis functions as directed acyclic graphs](https://github.com/szeyoong-low/canary/issues/55) allows arguments to be scoped.
 
 ### Documentation of tool schema fields
 Examples should be given whenever possible.
@@ -46,7 +46,7 @@ Once the agentic pipeline is ready, the path handlers will cease to be exposed a
 During the transition, the REST API will serve as a wrapper over the tool functions to allow for easy testing. The endpoints will simply pass raw path and query parameters. An multi-dict to dict adapter is needed.
 
 ### Revisit if
-- [The specification of analysis functions as expression trees](https://github.com/szeyoong-low/canary/issues/55) is materialised
+- [The specification of analysis functions as directed acyclic graphs](https://github.com/szeyoong-low/canary/issues/55) is materialised
 
 ### References
 - [Tools and Function Calling - LangChain DeepWiki](https://deepwiki.com/langchain-ai/langchain/2.3-tools-and-function-calling)
