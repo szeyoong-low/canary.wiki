@@ -69,11 +69,15 @@ To achieve the third, I need to reclaim my control over infrastructure and manag
 ### Migration to AWS
 When I started using AWS at my internship, I was surprised by how comprehensive AWS's solutions are. There is a service for every need I have, and I can depend on enterprise-grade reliability instead of some hotshot PaaS provider that "moves fast and breaks things".
 
+I will migrate the project before building out the frontend user experience as delaying this will incur technical debt once more services are added.
+
 ### Use Cloudflare
-But to make sure that I'm not trading multiple vendor lock-ins for a big one, I will use Cloudflare's CDN, network proxy, and DNS. They really excel at this, and I want to use the best tools for each job
+But to make sure that I'm not trading multiple vendor lock-ins for a big one, I will use Cloudflare's CDN, network proxy, and DNS (instead of CloudFront, Route 53, and Global Accelerator). They really excel at this, and I want to use the best tools for each job
 
 ### Infrastructure-as-Code with Terraform
 To make this possible, I will specify my infrastructure in a provider-agnostic way. Terraform is the industry-standard solution.
+
+Using IaC also makes it possible to give AI coding agents context about my infrastructure. This will greatly speed up debugging infrastructure issues, which from my experience is extremely time-consuming.
 
 ### Alternatives considered - AWS CloudFormation
 My company uses CloudFormation stacks. However, my colleagues told me that this makes it difficult to take advantage of better pricing elsewhere. For example, GCP offers more competitive pricing on Kubernetes deployments and servers. To leave the door open, I will stay away from vendor-specific tools.
@@ -87,8 +91,4 @@ Even though I'm developing my app in Malaysia (ap-southeast-5), I will only depl
 ### Alternatives considered - bringing more services onto AWS
 - I could run inference on Bedrock, but I would rather take advantage of whichever provider gives me the best deal.
 
-- Honestly, LangGraph doesn't give me a whole lot besides a convenient interface. The graph's nodes can be built using AWS Lambda functions and assembled as a Step Function. But this will require a major pivot away from a single containerised backend app.
-
-## Trade-offs accepted - Cold start
-[Vercel's fluid compute](https://vercel.com/blog/scale-to-one-how-fluid-solves-cold-starts)
-[Taming cold starts on Fargate](https://aws.plainenglish.io/taming-cold-starts-on-aws-fargate-the-architecture-behind-sub-5-second-task-launches-622ebd73b051)
+- Honestly, LangGraph doesn't give me a whole lot besides a convenient interface. The graph's nodes can be built using AWS Lambda functions and assembled as a Step Function. I also don't need a FastAPI app, API Gateway will do. But this will require a major pivot away from a single containerised backend app.

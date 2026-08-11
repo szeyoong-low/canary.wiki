@@ -23,7 +23,8 @@
 
 ## Deployment
 - [Dockerfiles for deployment config](https://github.com/szeyoong-low/canary/wiki/Dockerfiles-for-deployment-config)
-- [Deploy full stack on AWS](https://github.com/szeyoong-low/canary/wiki/Deploy-full-stack-on-AWS)
+- [Deploy full stack on AWS with Terraform](https://github.com/szeyoong-low/canary/wiki/Deploy-full-stack-on-AWS-with-Terraform)
+- [Infrastructure deep dive](https://github.com/szeyoong-low/canary/wiki/Infrastructure-deep-dive)
 
 ## CI/CD
 - [GitHub Flow branch strategy](https://github.com/szeyoong-low/canary/wiki/GitHub-Flow-branch-strategy)
