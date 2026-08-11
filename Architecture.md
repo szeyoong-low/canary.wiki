@@ -13,6 +13,8 @@
 - [Deterministic but flexible pipeline](https://github.com/szeyoong-low/canary/wiki/Deterministic-but-flexible-pipeline)
 - [Wide data shape as default](https://github.com/szeyoong-low/canary/wiki/Wide-data-shape-as-default)
 - [Loaders specific to external data sources](https://github.com/szeyoong-low/canary/wiki/Loaders-specific-to-external-data-sources)
+- [Parallel pipelines for different metrics](https://github.com/szeyoong-low/canary/wiki/Parallel-pipelines-for-different-metrics)
+- [Analysis functions as directed acyclic graph](https://github.com/szeyoong-low/canary/wiki/Analysis-functions-as-directed-acyclic-graph)
 
 ## AI Agent
 - [Pivot backend away from REST](https://github.com/szeyoong-low/canary/wiki/Pivot-backend-away-from-REST)
@@ -21,6 +23,7 @@
 
 ## Deployment
 - [Dockerfiles for deployment config](https://github.com/szeyoong-low/canary/wiki/Dockerfiles-for-deployment-config)
+- [Deploy full stack on AWS](https://github.com/szeyoong-low/canary/wiki/Deploy-full-stack-on-AWS)
 
 ## CI/CD
 - [GitHub Flow branch strategy](https://github.com/szeyoong-low/canary/wiki/GitHub-Flow-branch-strategy)

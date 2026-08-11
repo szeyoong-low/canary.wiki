@@ -18,7 +18,7 @@ This app is more like a dashboard than a content site.
 Building it as a server-rendered multi-page app would require full-page reloads, losing the highly responsive feel of a native financial terminal.
 
 ## No server-side features of meta-frameworks
-I used Next.js in my [last project](https://diner2050.vercel.app/). Since it was a simple CRUD app, I could render components server-side and build all API functionality using API routes. This time, I'm using React to focus on the fundamentals of components and routing without being overly reliant on a single meta-framework.
+I used Next.js in my [last project](https://diner2050.vercel.app/). Since it was a simple CRUD app, I could render components server-side and build all API functionality using API routes. These, along with the file-based routing nonsense, really messed with my understanding of the best practices in separating the concerns of a web application. It took me a while to figure out what is a Next.js abstraction and what is not. This time, I'm using React to focus on the fundamentals of components and routing without being overly reliant on a single meta-framework.
 
 Having the frontend and backend interact via an interface affords me the freedom to make the best design choices for each without needing breaking changes. For example, I can leverage Python's strong data science ecosystem to build a backend optimised for my data pipeline.
 

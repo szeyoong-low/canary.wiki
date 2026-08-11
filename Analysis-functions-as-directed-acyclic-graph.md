@@ -125,9 +125,3 @@ For example, whether ratio pertains to a single entitiy or all entities depends 
 - The existing REST endpoints can be preserved, but they now pass all arguments as a JSON body using POST
 
 - By implementing base metrics as analysis functions with `analysis=""`, we no longer need to weed them out. They must be named explicitly with a `BaseMetric` so that dependency referencing is strictly based on column names.
-
-## Some observations
-Python's OOP and type system are horrid.
-- Types are imported as objects
-- Abstract classes need abstract methods, you cannot declare that you are implementing a protocol (interface), and Literals are not considered subtypes of strings. So I couldn't make `AnalysisFunction` an abstract class that must have the discriminating field.
-- Pylance doesn't enforce Liskov substitution in basic mode

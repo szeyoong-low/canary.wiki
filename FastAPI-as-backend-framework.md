@@ -7,6 +7,8 @@ It needs to run an async LangGraph agent pipeline to fetch and process data.
 It also needs to stream tokens to the insight panel in real time via SSE.
 
 ## Reasoning
+My biggest regret with my [last project](https://github.com/szeyoong-low/diner2050) is that I barely understood how the backend worked. It was a Strapi black box that I uploaded content to via their GUI console and retrieved via API requests. It took me some time to realise that it is just a wrapper for database CRUD operations.
+
 Python is the right language for this project because the data science ecosystem (e.g. pandas, polars) and major AI agent frameworks (e.g. LangChain, LangGraph) are Python-first.
 
 Django carries templating, a form system, and an ORM, none of which are used in an API-only backend.
