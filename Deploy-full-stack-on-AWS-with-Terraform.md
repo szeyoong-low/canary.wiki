@@ -72,12 +72,16 @@ When I started using AWS at my internship, I was surprised by how comprehensive 
 I will migrate the project before building out the frontend user experience as delaying this will incur technical debt once more services are added.
 
 ### Use Cloudflare
-But to make sure that I'm not trading multiple vendor lock-ins for a big one, I will use Cloudflare's CDN, network proxy, and DNS (instead of CloudFront, Route 53, and Global Accelerator). They really excel at this, and I want to use the best tools for each job
+But to make sure that I'm not trading multiple vendor lock-ins for a big one, I will use Cloudflare's CDN, network proxy, and DNS (instead of CloudFront, Route 53, and Global Accelerator). They really excel at this, and I want to use the best tools for each job.
 
 ### Infrastructure-as-Code with Terraform
 To make this possible, I will specify my infrastructure in a provider-agnostic way. Terraform is the industry-standard solution.
 
-Using IaC also makes it possible to give AI coding agents context about my infrastructure. This will greatly speed up debugging infrastructure issues, which from my experience is extremely time-consuming.
+From my experience, using the console and CLI is like using a credit card. It is easy to rack up lots of debt with no clue how it came about. Stack drifts, unversioned changes, and misconfigured infrastructure are just some of the long-term pains that it causes.
+
+Using IaC also makes it possible to give AI coding agents context about my infrastructure. This, along with version control, will greatly speed up debugging infrastructure issues, which from my experience is extremely time-consuming. (Not to mention it will be so helpful for humans making sense of the spaghetti bowl of cloud services used.)
+
+As a bonus, IaC ensures that my staging and production infrastructure are in sync.
 
 ### Alternatives considered - AWS CloudFormation
 My company uses CloudFormation stacks. However, my colleagues told me that this makes it difficult to take advantage of better pricing elsewhere. For example, GCP offers more competitive pricing on Kubernetes deployments and servers. To leave the door open, I will stay away from vendor-specific tools.
@@ -91,4 +95,4 @@ Even though I'm developing my app in Malaysia (ap-southeast-5), I will only depl
 ### Alternatives considered - bringing more services onto AWS
 - I could run inference on Bedrock, but I would rather take advantage of whichever provider gives me the best deal.
 
-- Honestly, LangGraph doesn't give me a whole lot besides a convenient interface. The graph's nodes can be built using AWS Lambda functions and assembled as a Step Function. I also don't need a FastAPI app, API Gateway will do. But this will require a major pivot away from a single containerised backend app.
+- Honestly, LangGraph doesn't give me a whole lot besides a convenient interface. The graph's nodes can be built using AWS Lambda functions and assembled as a Step Function (there would be minimal code differences!). I also don't need a FastAPI app, API Gateway will do. But this will require a major pivot away from a single containerised backend app.

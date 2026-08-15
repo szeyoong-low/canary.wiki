@@ -12,7 +12,7 @@ The frontend is hosted at [canary.markets](https://canary.markets), the backend 
 | Data sources | Financial Modelling Prep |
 | Data processing | Polars |
 | AI agent | LangGraph, OpenRouter (Qwen3 235B A22B Instruct 2507) |
-| Deployment | AWS, Docker (containerisation), Cloudflare (DNS host, proxying) |
+| Deployment | AWS, Terraform, Docker, Cloudflare (DNS, proxying, CDN) |
 | Package manager | npm (frontend), uv (backend) |
 | CI/CD | Git, GitHub (Actions), ruff, eslint |
 | Testing | pytest (asyncio), unittest (mock) |

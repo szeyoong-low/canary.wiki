@@ -1,5 +1,7 @@
-## Frontend
+## Product & design
 - [Organise charts as reports](https://github.com/szeyoong-low/canary/wiki/Organise-charts-as-reports)
+
+## Frontend
 - [Single page app](https://github.com/szeyoong-low/canary/wiki/Single-page-app)
 - [Routes and components handle different fetches](https://github.com/szeyoong-low/canary/wiki/Routes-and-components-handle-different-fetches)
 
@@ -8,7 +10,7 @@
 - [uv for Python dependency management](https://github.com/szeyoong-low/canary/wiki/uv-for-Python-dependency-management)
 - [Subdomain for API](https://github.com/szeyoong-low/canary/wiki/Subdomain-for-API)
 
-## Data pipeline
+## Data engineering
 - [Polars for data processing](https://github.com/szeyoong-low/canary/wiki/Polars-for-data-processing)
 - [Deterministic but flexible pipeline](https://github.com/szeyoong-low/canary/wiki/Deterministic-but-flexible-pipeline)
 - [Wide data shape as default](https://github.com/szeyoong-low/canary/wiki/Wide-data-shape-as-default)
@@ -21,11 +23,9 @@
 - [Open source models call tools](https://github.com/szeyoong-low/canary/wiki/Open-source-models-call-tools)
 - [LangGraph agent orchestration](https://github.com/szeyoong-low/canary/wiki/LangGraph-agent-orchestration)
 
-## Deployment
+## DevOps
+- [Trunk-based development](https://github.com/szeyoong-low/canary/wiki/Trunk-based-development)
+- [Automated infrastructure-as-code DevOps](https://github.com/szeyoong-low/canary/wiki/Automated-infrastructure-as-code-DevOps)
 - [Dockerfiles for deployment config](https://github.com/szeyoong-low/canary/wiki/Dockerfiles-for-deployment-config)
 - [Deploy full stack on AWS with Terraform](https://github.com/szeyoong-low/canary/wiki/Deploy-full-stack-on-AWS-with-Terraform)
 - [Infrastructure deep dive](https://github.com/szeyoong-low/canary/wiki/Infrastructure-deep-dive)
-
-## CI/CD
-- [GitHub Flow branch strategy](https://github.com/szeyoong-low/canary/wiki/GitHub-Flow-branch-strategy)
-- [Squash merge for linear history](https://github.com/szeyoong-low/canary/wiki/Squash-merge-for-linear-history)
