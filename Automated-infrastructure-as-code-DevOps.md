@@ -1,83 +1,68 @@
-## Reasoning
-Using the console and CLI is like using a credit card. It is easy to rack up lots of debt with no clue how it came about. Stack drifts, unversioned changes, and misconfigured infrastructure are just some of the long-term pains that it causes.
+## Context
+The current DevOps workflow relies heavily on [abstractions provided by PaaS providers](https://github.com/szeyoong-low/canary/wiki/Deploy-full-stack-on-AWS-with-Terraform). After deciding to [migrate to AWS](https://github.com/szeyoong-low/canary/wiki/Deploy-full-stack-on-AWS-with-Terraform), I had to take on DevOps myself. Instead of a quick and dirty migration, I want to take this as an opportunity to shore up the robustness and automation my DevOps workflow.
 
-## Changes needed
+## Reasoning
+I read up on [how DevOps teams do environments](https://docs.aws.amazon.com/prescriptive-guidance/latest/choosing-git-branch-approach/introduction.html) and realised that I need to decouple code and deployment in my mental model. Under the naive workflow I'd been using, the two are one and the same.
+
+- There was always a one-to-one correspondence between code and the infrastructure it runs on. The frontend is built and served by Vercel while the backend runs on Railway's servers. This infrastructure never changed. As I bring on new services, I need to test changes to the infrastructure layer on top of the application layer.
+
+- I always worked on one branch at a time. Localhost was my sandbox/development/testing environment and commits pushed to PRs are immediately deployed to Vercel and Railway preview environments. With Vercel, the development environment is staging (it is per-PR). With Railway (the way I did it), staging is shared across all PRs. If I want to work on multiple branches at once, staging will become a dumping ground where changes cannot be isolated (not to mention the whiplash from infrastructure changes). 
+
+In industry, code (and IaC) should be thought of as a specification you write and test against real infrastructure. Nonetheless, I don't want to spin up a large number of environments as it will force me to spend more time on DevOps than improving the product, not to mention multiply development and operating costs.
+
+## Consequences/Changes needed
 ### HashiCorp Cloud Platform Terraform
 I will use [HCP Terraform](https://developer.hashicorp.com/terraform/cloud-docs). It is free for me as a solo user, stores state securely, and helps me automate stack management. I'm doing this to flatten the learning curve, but storing state files in S3 is always on the cards.
 
-### Integration with GitHub Actions, Deployments API
-I will choose an [API-driven workflow](https://developer.hashicorp.com/terraform/tutorials/automation/github-actions) over HCP Terraform's ready-made [VCS-driven workflow](https://developer.hashicorp.com/terraform/tutorials/cloud-get-started/cloud-create-vcs-workspace) as it offers more customisability and observability (workflow config is fully specified and versioned through GitHub Actions).
+I will use an [API-driven workflow](https://developer.hashicorp.com/terraform/tutorials/automation/github-actions) over HCP Terraform's off-the-shelf [VCS-driven workflow](https://developer.hashicorp.com/terraform/tutorials/cloud-get-started/cloud-create-vcs-workspace) as it offers more customisability and observability (workflows are fully specified and versioned through GitHub Actions).
+
+### Environments
+- One for production
+- One for staging, to start off with the same infrastructure production and to be used by one branch at a time
+- For PRs that involve changes at the infrastructure layer, a dedicated ephemeral development environment will be spun up automatically and destroyed once the PR is merged or closed, or auto-destroyed after prolonged inactivity (to guard against failed teardowns).
+- For PRs that only involve changes at the application layer, development will be done locally. Resources that cannot be recreated locally (e.g. S3 buckets) will be borrowed from staging.
+
+All of them will be housed under a single AWS account for simplicity of management and billing, but tagged with their environment.
 
 A HCP workspace can only hold one state file, so one workspace is needed per environment.
 
-I considered having an ephemeral dedicated staging environment for each PR to allow changes to tested independently. It would be created on a manual trigger and destroyed once the PR is merged or closed, or auto-destroyed after prolonged inactivity (to guard against failed teardowns).
-
-- Pushes to the branch will generate a plan in HCP Terraform
-- Manual triggering allows me to review the Terraform plan carefully and avoid unnecessary infrastructure changes when the code is not ready.
-- Other PR checks should also be triggered manually to avoid wasted CI/CD runs on code that is not ready (add Terraform linting and formatting). All code linting and formatting workflows should be gated on paths.
+### Integration with GitHub Actions
+- All PRs need to be manually deployed to staging and receive successful status checks on their final commit.
+- Whenever there is a remote environment in play, changes to infrastructure will generate a plan in HCP Terraform. These must be applied manually so that I can review the Terraform plan carefully.
 - Existing Vercel and Railway deployment status reporting will be replaced by calls to GitHub's Deployments API
 
 ```mermaid
-flowchart TD
-    subgraph "Feature branch"
-        staging_code_initial["Code for new feature (undeployed)"]
-        staging_infra_initial["Deployed to dedicated staging"]
-        staging_final["All checks pass on final commit deployed to staging"]
-        staging_destroy["Staging infra destroyed"]
-    end
+---
+Infrastructure - Deployments to environments (not code)
+---
 
-    subgraph "Production"
-        prod_initial["Initial production code + infra"]
-        prod_final["Final production code + infra"]
-    end
+sequenceDiagram
+    participant Production
+    participant Staging
+    participant Development
+    participant Local
 
-    prod_initial --"PR opened"--> staging_code_initial
-                 --"Manually apply generated Terraform plan to staging"--> staging_infra_initial
-                 --"Manually apply generated Terraform plan to staging"--> staging_final
-                 --"PR merged, Terraform plan + apply to main"--> prod_final
-    staging_final -."Automatic teardown".-> staging_destroy
+    Production->>Local: New PR opened
+    Local->>Development: Changes to infrastructure detected
+    Development->>Staging: Feature is ready
+    Local->>Staging: Feature is ready
+    Staging->>Production: PR merged, Terraform plan + apply to main
 ```
 
-After reading up on [how DevOps teams do environments](https://docs.aws.amazon.com/prescriptive-guidance/latest/choosing-git-branch-approach/introduction.html), I refreshed my mental model of what I'm actually doing now.
-
-long-lived staging environment + prod, with per-PR isolation only at the app layer (a container/task per PR inside the shared VPC). You keep the "test changes independently" property for 95% of PRs — which are app changes — and pay for the network layer once. Reserve full-stack ephemeral for the rare PR that actually changes infrastructure/.
-
-Gate the Terraform workflow on paths: ['infrastructure/**']
-Doing tagging of staging 
-All under a single AWS account
-
-Only 1 staging, 1 prod, no development environment (local), decouple code and deployment
-
-Spin up dev tied to PR if needed, time to live, tied to PR lifecycle
-
-### Pre-commit hooks
-Run linter and formatter pre-emptively on backend, frontend, and Terraform files to avoid wasted CI/CD runs due to trivial failures that require pipeline re-runs
-
-### Compose Dependabot PRs
-Dependabot PRs run with a [read-only token](https://github.blog/changelog/2021-10-06-github-actions-workflows-triggered-by-dependabot-prs-will-respect-permissions-key-in-workflows/) and no access to secrets by default, so they can't reach AWS even if triggered. Sthere is no risk of bill shocks.
-
-### PR previews as staging
-To make up for a lack of a stable staging environment, I can deploy pull requests to a preview environment. Vercel/Render automatically deploy pull requests to a unique preview URL. While this is a paid feature with Railway, I'm able to achieve the same by using GitHub Actions to trigger deployments via the CLI.
-
-### CORSMiddleware regex for Vercel preview URLs
-Dropping `dev` means Vercel preview URLs are the only staging environment.
-These URLs are unique per pull request (e.g. `https://canary-abc123.vercel.app`), so they cannot be enumerated in the `ALLOWED_ORIGINS` list. 
-Instead, `CORSMiddleware` is configured with `allow_origin_regex` to match the predictable Vercel subdomain pattern:
-
-```
-https://canary-.*-sy8lows-projects\.vercel\.app
-```
-
-The `ALLOWED_ORIGINS` variable continues to hold the explicit whitelist for `localhost:5030` (dev) and the stable production URL.
-
-### CI pipeline
-A GitHub Actions workflow must run on every pull request and report 3 status checks necessary for merging to `main`:
+### Static code analysis, pre-commit hooks
 - **Frontend:** TypeScript compiler check and ESLint
 - **Backend:** Ruff lint and format check
-- **Backend-deploy:** Preview deployment of backend
+- **Infrastructure:** Terraform format and validate
 
-### Healthy deployment
-Vercel integrates with GitHub Actions, so a successful frontend preview deployment becomes a reportable status check that can be required before merge.
+- All these should be run pre-emptively on the local machine as pre-commit hooks to avoid wasteful CI/CD re-runs due to trivial failures.
 
-### Code scanning
-GitHub CodeQL and Dependabot are enabled on the repository to surface security vulnerabilities in code and dependencies respectively.
+- They should be triggered automatically only after the branch is deployed to staging to avoid wasted CI/CD runs on code that is not ready
+
+- These status checks should be gated by their respective paths so that they are not triggered even when there are no changes since the last run/branching from main.
+
+- Branches should be deleted when PRs are closed
+
+### Compose Dependabot PRs
+Dependabot PRs never change infrastructure. Moreover, they run with a [read-only token](https://github.blog/changelog/2021-10-06-github-actions-workflows-triggered-by-dependabot-prs-will-respect-permissions-key-in-workflows/) and no access to secrets by default, so they can't reach AWS even if triggered.
+
+While there is no risk of bill shocks, it is very fond of shocking me with a massive stack of PRs that I need to update and merge one-by-one.
