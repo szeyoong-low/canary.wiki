@@ -93,7 +93,9 @@ My company uses CloudFormation stacks. However, my colleagues told me that this 
 Let's just say I would dread having even more Python in my codebase. I will, in due time, compile a list of my gripes with Python and TypeScript.
 
 ### Trade-offs accepted - managing regions
-Even though I'm developing my app in Malaysia (ap-southeast-5), I will only deploy it to the London region (eu-west-2). I would love to do a cross-region migration, but I suspect I won't have time to do this after I move back. Also, many services are not available in Malaysia. For example, only a handful of models are supported on Bedrock.
+Even though I'm developing my app in Malaysia (ap-southeast-5), I will only deploy it to the London region (eu-west-2). I would love to do a cross-region migration, but I suspect I won't have time to do this after I move back for the new academic year. Also, many services are unavailable in Malaysia. For example, only a handful of models are supported on Bedrock.
+
+For now, I will not consider multi-region deployments.
 
 ### Alternatives considered - bringing more services onto AWS
 - I could run inference on Bedrock, but I would rather take advantage of whichever provider gives me the best deal.

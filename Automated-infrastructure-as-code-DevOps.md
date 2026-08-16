@@ -63,41 +63,47 @@ Stateful resources involving high setup overhead and/or costs (e.g. RDS database
 
 If local environments need resources that cannot be emulated locally, they will use these shared development resources. Claude suggested [LocalStack](https://www.localstack.cloud/localstack-for-aws), but I don't want to manage the complexity of setting up local emulation for now.
 
-### Build once and promote
-Artefacts (e.g. compiled TS, container images) do not vary across environments, and it is important that only tested ones reach production. For the frontend, stop using `VITE_*` environment variables as they are inlined at build time. Inject them at runtime.
-
-This means that the container registry needs to be shared by all environments so that artefacts are preserved.
-
-### Integration with GitHub Actions
-- Branches should be deleted when PRs are closed
-
-- Skip building resources that are unchanged with `actions/cache`
-
-- `TF_WORKSPACE`
-
-### Organising Terraform modules and state
-- Infrastructure changes will generate a plan in HCP Terraform that is commented in the PR. These must be applied manually so that I can review them carefully as infrastructure destruction is often irreversible. Plan applications to main are gated by an environment with a protection rule.
-
-- A HCP workspace can only hold one state file, so one workspace is needed per environment. All of them will be grouped under the same project. Workspace naming: `canary-<env>`, where `<env>` is `dev-pr-<n>` for ephemeral environments.
-
-- The infrastructure is defined in a root module that is parameterised per environment
-
-- A bootstrap workspace will own permanent resources shared across environments, including the [development VPC](https://github.com/szeyoong-low/canary/wiki/Separate-Prod-and-Dev-VPCs), shared development resources, and ECR.
-
-### Protection against stack drifts
-Schedule Terraform plans against production that fire alerts if the plan is non-empty.
-
 ### Tagging
 - All resources will be tagged with their `function`: billing, compute, storage, observability, etc.
 
 - Resources tied to deployments will be tagged with their `environment`: development (with PR too), production
 
-- Tagging should be managed by the provider's default tags whenever possible. For a start, I will add `managed_by = "terraform"` so drifts are easily identifiable.
+- Tagging should be managed by the provider's default tags whenever applicable. For a start, I will add `managed_by = "terraform"` so drifts are easily identifiable.
+
+### Build once and promote
+Artefacts (e.g. compiled TS, container images) do not vary across environments, and it is important that only tested ones reach production. For the frontend, stop using `VITE_*` environment variables as they are inlined at build time. Inject them at runtime.
+
+This means that the container registry needs to be shared by all environments so that artefacts are preserved.
 
 ### Single AWS account
 All environments will be housed under a single AWS account for simplicity of management and monitoring. Resources will be distinguished with environment tags and access will be managed with [Attribute-based access control](https://docs.aws.amazon.com/IAM/latest/UserGuide/introduction_attribute-based-access-control.html). I will also append a per-environment suffix (e.g. `dev-pr-100`, `prod`) in case AWS requires names that are unique globally/regionally/per-account.
 
 Admittedly, [account-per-environment](https://docs.aws.amazon.com/whitepapers/latest/organizing-your-aws-environment/organizing-your-aws-environment.html) is standard industry practice as it limits the blast radius of mistakes. However, it requires more overhead such as setting up an organisation. I will consider splitting production out once I have everything up and running, and it will be much easier.
+
+### Organising Terraform modules and workspaces
+- A HCP workspace can only hold one state file, so one workspace is needed per environment. All of them will be grouped under the same project. Workspaces are named after their environments (`development-pr-n` for dev).
+
+- A common workspace will own permanent resources shared across environments, including the [development VPC](https://github.com/szeyoong-low/canary/wiki/Separate-Prod-and-Dev-VPCs), shared development resources, and ECR.
+
+- The infrastructure is defined in a root module that is parameterised per environment. These variables are:
+
+| Dimension | Example | Source |
+|---|---|---|
+| Identity | Environment name (determines resource name suffix and tag) | `terraform.workspace` |
+| Environment type configs | Instance sizes, data lifecycle policies | Declared in `.tfvars` (one for prod, one for dev - structurally identical) |
+| Wiring | ARNs of shared resources | Data sources/remote state from bootstrap workspace |
+
+- `TF_WORKSPACE` must be set
+
+### Integration with GitHub Actions
+- Infrastructure changes will generate a plan in HCP Terraform that is commented in the PR. These must be applied manually so that I can review them carefully as infrastructure destruction is often irreversible. Plan applications to main are gated by an environment with a protection rule.
+
+- Branches should be deleted when PRs are closed
+
+- Skip building resources that are unchanged with `actions/cache`
+
+### Protection against stack drifts
+Schedule Terraform plans against production that fire alerts if the plan is non-empty.
 
 ### Static code analysis
 - **Frontend:** TypeScript compiler, ESLint, Prettier
