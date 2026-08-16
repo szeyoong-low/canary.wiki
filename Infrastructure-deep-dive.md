@@ -18,16 +18,29 @@ Since AWS uses PascalCase, I will use kebab-case to distinguish defaults from cu
 - Resources tied to deployments will be tagged with their `stage`: development, staging, production
 - Tagging should be managed by the provider's default tags whenever possible. For a start, I will add `managed_by = "terraform"` so drifts are easily identifiable.
 
+Watch spin up time, cost
+
 ### Virtual private cloud and firewall
 VPG and VPN
-NAT gateway
+CIDR planning. Two VPCs should get non-overlapping CIDR blocks now (say 10.0.0.0/16 production, 10.1.0.0/16 development). Costs nothing today, and makes peering or a future account split possible later. Overlapping ranges are painful to fix once resources exist.
+Internet gateway
+NAT gateway - may not be needed (Fargate tasks in public subnets with assign_public_ip, plus VPC endpoints for ECR/S3/CloudWatch, avoids NAT entirely)
 Subnets
 Security group
+Private networking
+- Fargate tasks in public subnets with assign_public_ip, inbound restricted to the ALB's security group
+- RDS in private subnets with no internet route — it needs no outbound access, so no NAT
+- No interface VPC endpoints, which would cost more than the NAT they replace
 ### Secret Manager
 
+Skip build if no changes are found
+Vite building
+Instant rollback
 ## Backend deployment - Elastic Container Repository, Elastic Container Service, Fargate
 Multi-container
 Load balancer
+
+Health check schedule
 
 ### Trade-off accepted - Fargate cold start management
 [Vercel's fluid compute](https://vercel.com/blog/scale-to-one-how-fluid-solves-cold-starts)
@@ -40,3 +53,4 @@ Load balancer
 - DNS
 
 ### Cloudwatch
+Build and runtime

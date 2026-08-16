@@ -65,6 +65,9 @@ I realised that there are three things that separate the best developers from go
 
 To achieve the third, I need to reclaim my control over infrastructure and managing low-level details like networking.
 
+### Control over network security
+With all services housed within a Virtual Private Cloud, sensitive resources like storage and databases no longer need to be exposed to the internet.
+
 ## Changes needed
 ### Migration to AWS
 When I started using AWS at my internship, I was surprised by how comprehensive AWS's solutions are. There is a service for every need I have, and I can depend on enterprise-grade reliability instead of some hotshot PaaS provider that "moves fast and breaks things".
