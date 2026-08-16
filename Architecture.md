@@ -29,3 +29,6 @@
 - [Dockerfiles for deployment config](https://github.com/szeyoong-low/canary/wiki/Dockerfiles-for-deployment-config)
 - [Deploy full stack on AWS with Terraform](https://github.com/szeyoong-low/canary/wiki/Deploy-full-stack-on-AWS-with-Terraform)
 - [Infrastructure deep dive](https://github.com/szeyoong-low/canary/wiki/Infrastructure-deep-dive)
+
+## Security
+- [Defending against common vulnerabilities](https://github.com/szeyoong-low/canary/wiki/Defending-against-common-vulnerabilities)
