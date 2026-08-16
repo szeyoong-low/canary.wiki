@@ -66,7 +66,7 @@ I realised that there are three things that separate the best developers from go
 To achieve the third, I need to reclaim my control over infrastructure and managing low-level details like networking.
 
 ### Control over network security
-With all services housed within a Virtual Private Cloud, sensitive resources like storage and databases no longer need to be exposed to the internet.
+With all services housed within a [Virtual Private Cloud](https://github.com/szeyoong-low/canary/wiki/Setting-up-a-virtual-private-cloud), sensitive resources like storage and databases no longer need to be exposed to the internet.
 
 ## Changes needed
 ### Migration to AWS
