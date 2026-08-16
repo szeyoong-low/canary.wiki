@@ -30,8 +30,7 @@
 
 ## Cloud & networking
 - [Deploy full stack on AWS with Terraform](https://github.com/szeyoong-low/canary/wiki/Deploy-full-stack-on-AWS-with-Terraform)
-- [AWS account management](https://github.com/szeyoong-low/canary/wiki/AWS-account-management)
-- [Setting-up-a-virtual-private-cloud](https://github.com/szeyoong-low/canary/wiki/Setting-up-a-virtual-private-cloud)
+- [Setting up a virtual private cloud](https://github.com/szeyoong-low/canary/wiki/Setting-up-a-virtual-private-cloud)
 
 ## Security
 - [Defending against common vulnerabilities](https://github.com/szeyoong-low/canary/wiki/Defending-against-common-vulnerabilities)

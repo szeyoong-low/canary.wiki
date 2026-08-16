@@ -16,6 +16,8 @@ I will use [HCP Terraform](https://developer.hashicorp.com/terraform/cloud-docs)
 
 I will use an [API-driven workflow](https://developer.hashicorp.com/terraform/tutorials/automation/github-actions) over HCP Terraform's off-the-shelf [VCS-driven workflow](https://developer.hashicorp.com/terraform/tutorials/cloud-get-started/cloud-create-vcs-workspace) as it offers more customisability and observability (workflows are fully specified and versioned through GitHub Actions).
 
+In any case, I will set the default execution mode to remote so that all plans and applies run on HCP Terraform's infrastructure.
+
 ### Ephemeral development environments without permanent staging
 Instead of having a permanent staging environment, I will only use dedicated ephemeral development environments for each PR that also double as a staging environment (a smoke test before entering production). This allows multiple branches to be tested independently and concurrently.
 
@@ -71,17 +73,26 @@ This means that the container registry needs to be shared by all environments so
 
 - Skip building resources that are unchanged with `actions/cache`
 
+- `TF_WORKSPACE`
+
 ### Organising Terraform modules and state
 - Infrastructure changes will generate a plan in HCP Terraform that is commented in the PR. These must be applied manually so that I can review them carefully as infrastructure destruction is often irreversible. Plan applications to main are gated by an environment with a protection rule.
 
-- A HCP workspace can only hold one state file, so one workspace is needed per environment. All of them will be grouped under the same project.
+- A HCP workspace can only hold one state file, so one workspace is needed per environment. All of them will be grouped under the same project. Workspace naming: `canary-<env>`, where `<env>` is `dev-pr-<n>` for ephemeral environments.
 
 - The infrastructure is defined in a root module that is parameterised per environment
 
-- A bootstrap workspace will own permanent resources shared across environments, including the [development VPC](https://github.com/szeyoong-low/canary/wiki/Separate-Prod-and-Dev-VPCs), shared development resources, ECR, and OIDC IAM roles ([for HCP Terraform](https://github.com/szeyoong-low/canary/wiki/Defending-against-common-vulnerabilities)).
+- A bootstrap workspace will own permanent resources shared across environments, including the [development VPC](https://github.com/szeyoong-low/canary/wiki/Separate-Prod-and-Dev-VPCs), shared development resources, and ECR.
 
 ### Protection against stack drifts
 Schedule Terraform plans against production that fire alerts if the plan is non-empty.
+
+### Tagging
+- All resources will be tagged with their `function`: billing, compute, storage, observability, etc.
+
+- Resources tied to deployments will be tagged with their `environment`: development (with PR too), production
+
+- Tagging should be managed by the provider's default tags whenever possible. For a start, I will add `managed_by = "terraform"` so drifts are easily identifiable.
 
 ### Single AWS account
 All environments will be housed under a single AWS account for simplicity of management and monitoring. Resources will be distinguished with environment tags and access will be managed with [Attribute-based access control](https://docs.aws.amazon.com/IAM/latest/UserGuide/introduction_attribute-based-access-control.html). I will also append a per-environment suffix (e.g. `dev-pr-100`, `prod`) in case AWS requires names that are unique globally/regionally/per-account.

@@ -1,3 +1,7 @@
+## Principle of least privilege
+### Identity and Access Management user groups
+The first thing I did is to set up [IAM users](https://medium.com/@saivaraprasadb/stop-being-a-noob-the-real-way-to-set-up-your-aws-account-without-breaking-everything-2d8ce9579c17) and get off the root user account. I created an admin account group and a developer account group, the former with `AdministratorAccess` permissions and the latter with no permissions attached so that I can zero-base the privileges accorded to it.
+
 ## [Supply chain attacks](https://www.cloudflare.com/learning/security/what-is-a-supply-chain-attack/)
 ### Dependabot
 Version updates are [grouped by risk](https://docs.github.com/en/code-security/tutorials/secure-your-dependencies/optimizing-pr-creation-version-updates#prioritizing-meaningful-updates):
@@ -22,7 +26,7 @@ A GitHub Actions workflow has been added to run [checks for vulnerabilities in d
 
 ## Secret leaks
 ### [HCP dynamic credentials](https://developer.hashicorp.com/terraform/cloud-docs/dynamic-provider-credentials)
-Configures a trust relationship between AWS and HCP Terraform, so that no long-term credentials need to be stored anywhere.
+Configures a trust relationship between AWS and HCP Terraform, so that no long-term credentials need to be stored anywhere. I set up separate roles for planning and applying with [the new quick setup feature](https://developer.hashicorp.com/terraform/cloud-docs/dynamic-provider-credentials/aws-configuration/quick-setup). In keeping with the principle of least privilege, I will zero-base the policies attached to them. This can be done conveniently with [IAM's access analyser policy generation feature](https://docs.aws.amazon.com/IAM/latest/UserGuide/access-analyzer-policy-generation.html). I considered giving `ReadOnlyAccess` to the planning role, but I found it to be overly broad as it covers every service under the sun even though I will only use a dozen of them.
 
 ### [Secret scanning](https://docs.github.com/en/code-security/concepts/secret-security/secret-scanning)
 Automatically enabled on all public repositories.

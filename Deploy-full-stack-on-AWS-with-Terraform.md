@@ -99,3 +99,11 @@ Even though I'm developing my app in Malaysia (ap-southeast-5), I will only depl
 - I could run inference on Bedrock, but I would rather take advantage of whichever provider gives me the best deal.
 
 - Honestly, LangGraph doesn't give me a whole lot besides a convenient interface. The graph's nodes can be built using AWS Lambda functions and assembled as a Step Function (there would be minimal code differences!). I also don't need a FastAPI app, API Gateway will do. But this will require a major pivot away from a single containerised backend app.
+
+### Proactive cost management - Billing and Cost Management, CloudWatch, Simple Notification Service
+I set a [\$20 budget](https://stackoverflow.com/questions/67680601/whats-the-difference-between-alarm-budget-and-cloudwatch-alarms-billing) to provide me with alerts when actual or forecasted costs exceed it. To ensure I'm on top of things as I experiment with various services, I also set up a [\$10 billing alert](https://aws.amazon.com/blogs/mt/setting-up-an-amazon-cloudwatch-billing-alarm-to-proactively-monitor-estimated-charges/) to my email.
+
+> TODO: These numbers are to be adjusted based on actual usage. I may merge the two by customising the budget configuration down the line.
+
+### Resource naming conventions
+Since AWS uses PascalCase, I will use kebab-case to distinguish defaults from custom resources.
