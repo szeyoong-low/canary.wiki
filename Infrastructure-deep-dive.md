@@ -17,3 +17,26 @@ Since AWS uses PascalCase, I will use kebab-case to distinguish defaults from cu
 - All resources will be tagged with their `function`: billing, compute, storage, observability, etc.
 - Resources tied to deployments will be tagged with their `stage`: development, staging, production
 - Tagging should be managed by the provider's default tags whenever possible. For a start, I will add `managed_by = "terraform"` so drifts are easily identifiable.
+
+### Virtual private cloud and firewall
+VPG and VPN
+NAT gateway
+Subnets
+Security group
+### Secret Manager
+
+## Backend deployment - Elastic Container Repository, Elastic Container Service, Fargate
+Multi-container
+Load balancer
+
+### Trade-off accepted - Fargate cold start management
+[Vercel's fluid compute](https://vercel.com/blog/scale-to-one-how-fluid-solves-cold-starts)
+[Taming cold starts on Fargate](https://aws.plainenglish.io/taming-cold-starts-on-aws-fargate-the-architecture-behind-sub-5-second-task-launches-622ebd73b051)
+
+## Static content delivery
+- Vite building
+- S3
+- CDN
+- DNS
+
+### Cloudwatch
