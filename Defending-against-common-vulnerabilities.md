@@ -1,6 +1,45 @@
-## Principle of least privilege
-### Identity and Access Management user groups
+## Escalation of privileges
+### Principle of least privilege - Identity and Access Management user groups
 The first thing I did is to set up [IAM users](https://medium.com/@saivaraprasadb/stop-being-a-noob-the-real-way-to-set-up-your-aws-account-without-breaking-everything-2d8ce9579c17) and get off the root user account. I created an admin account group and a developer account group, the former with `AdministratorAccess` permissions and the latter with no permissions attached so that I can zero-base the privileges accorded to it.
+
+### Permission boundaries
+The [bootstrap roles](https://github.com/szeyoong-low/canary/wiki/Automated-infrastructure-as-code-DevOps) are only meant to read OIDC providers, manage roles assumed by HCP Terraform, and manage policies attached to them. It can be exploited in an [escalation of privileges attack](https://rhinosecuritylabs.com/aws/aws-privilege-escalation-methods-mitigation/) to create and assume super-user roles to perform malicious activities. To prevent this, I created one [permissions boundary](https://docs.aws.amazon.com/IAM/latest/UserGuide/best-practices.html) for the bootstrap roles and another that is stamped onto every role it creates (those assumed by workspaces to manage resources).
+
+Permissions boundaries define the ceiling of the permissions an entity can assume but don't grant anything. They must be used in concert with identity-based policies to determine the [effective permissions](https://docs.aws.amazon.com/IAM/latest/UserGuide/reference_policies_evaluation-logic.html) accorded to an entity, which is the intersection of the two.
+
+- The bootstrap boundary along defines what it needs for its job and denies risky actions, and is in effect once a policy is attached to the bootstrap OIDC roles.
+    - Every role it touches must be prefixed with `hcp-terraform-` and every policy it creates for these roles must be prefixed with `canary-` (these allow HCP Terraform to manage infrastructure, so they effectively govern all my project's interactions with AWS). The latter prevents it from managing roles outside of the project such as those used for account administration.
+    - It denies all IAM actions on the bootstrap role, the boundary policies, and the OIDC providers (so that it cannot manipulate trust relationships)
+
+- The workspace boundary is just a guardrail (explicit denies and a blanket allow - necessary otherwise no actions can be taken at all since effective permissions is an intersection)
+    - Inherited by any principal it creates to prevent leaks
+    - May not remove this boundary
+    - May not manage accounts, organisations, OIDC or SAML providers, or audit logs.
+    - May not manage the HCP Terraform OIDC roles or permission boundaries
+    - May not pass privileged roles to services not bounded by the workspace boundary so that they are agents in an escalation of privileges attack. ([Service-linked roles](https://docs.aws.amazon.com/IAM/latest/UserGuide/id_roles_create-service-linked-role.html) cannot have a permissions boundary but are managed by AWS)
+
+This pattern is documented in [AWS's guidance](https://docs.aws.amazon.com/IAM/latest/UserGuide/access_policies_boundaries.html)
+
+Note that there is a false positive security warning in the console about the wildcard allow. This is deliberate as this policy is only to be used as a boundary.
+
+With this guardrail, I can grant it `IAMFullAccess` as it is effectively capped to the boundary. Enumerating the exact roles it needs as just an identity policy instead of as a boundary is dangerous as the permissions it has may enable it to escalate its privileges.
+
+It will also be safe for the bootstrap roles and policies attached (but not the boundaries - which will be managed through the console). The only risk is that a mistake locks bootstrap out, which is rare (ideally, bootstrap shouldn't change) and recoverable through the console. The policy attachments are checked to be exclusive.
+
+### Attribute-based access control
+Resources will be distinguished with environment tags and access will be managed with [Attribute-based access control](https://docs.aws.amazon.com/IAM/latest/UserGuide/introduction_attribute-based-access-control.html). This ensures that resources created by each environment can only be managed by that environment's OIDC role.
+
+For apply roles (not plan roles which are read-only), we check that the resource's environment tag matches the principal's own tag. On creation, there's no tag to match yet, so we instead enforce that the principal applies the correct tag.
+
+I will implement it as a deny-based guardrail instead of a whitelist.
+
+- It is cumbersome to have to enumerate all the resouces a workspace is allowed to manage to avoid wildcarded permissions.
+
+- Plenty of actions don't support `aws:ResourceTag`. These will fail silently. In a deny-based policy, we can choose to compare only if it is supported so that it is skipped. We must also deny untagging the environment tag to prevent this loophole from being exploited.
+
+A catch is that since every ephemeral development environment shares the same role, they can modify each other's resources. This is not a major concern as the main objective is to fence off production. Dynamic role creation will be very messy.
+
+An open loophole is replace-style tagging APIs (`s3:PutBucketTagging`, and others that overwrite the whole tag set rather than deleting named keys) can drop environment by simply omitting it. `aws:TagKeys` then never contains environment, so this statement doesn't fire. I will look into this later.
 
 ## [Supply chain attacks](https://www.cloudflare.com/learning/security/what-is-a-supply-chain-attack/)
 ### Dependabot
@@ -45,6 +84,12 @@ See [Infrastructure deep dive](https://github.com/szeyoong-low/canary/wiki/Infra
 
 ## Distributed denial-of-service attacks
 Cloudflare, AWS Shield
+
+## Script injection
+
+GitHub Actions: don't directly interpolate 
+
+Passed through the environment rather than interpolated into the script body, so the dispatch input never becomes JavaScript source.
 
 ## Prompt injection
 
