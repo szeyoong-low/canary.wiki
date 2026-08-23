@@ -41,6 +41,10 @@ A catch is that since every ephemeral development environment shares the same ro
 
 An open loophole is replace-style tagging APIs (`s3:PutBucketTagging`, and others that overwrite the whole tag set rather than deleting named keys) can drop environment by simply omitting it. `aws:TagKeys` then never contains environment, so this statement doesn't fire. I will look into this later.
 
+### GitHub Actions permission delegation
+I denied all set workflow-level permissions and required every job to opt in to exactly what it needs, so a new job added
+later starts with no access rather than inheriting the repository default.
+
 ## [Supply chain attacks](https://www.cloudflare.com/learning/security/what-is-a-supply-chain-attack/)
 ### Dependabot
 Version updates are [grouped by risk](https://docs.github.com/en/code-security/tutorials/secure-your-dependencies/optimizing-pr-creation-version-updates#prioritizing-meaningful-updates):

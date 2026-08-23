@@ -32,8 +32,8 @@ flowchart LR
     Local
 
     Production -- "New branch + PR opened" --> Local
-    Local -- "Changes to infrastructure detected/feature is ready" --> Development
-    Development -- "PR merged, Terraform plan + apply to main" --> Production
+               -- "Push to branch applies" --> Development
+    Development -- "PR merge applies" --> Production
 ```
 
 Keeping a duplicate of the production environment is potentially very costly, especially if I decide to use more expensive or server-based resources like a database. It also requires more overhead to set up the DevOps pipeline and maintain it. Nevertheless, this is open for review later once a working DevOps workflow is running.
@@ -42,65 +42,97 @@ The trade-off is the risk that changes to applications break when run against pr
 
 Since each feature branch is [limited to a small, self-contained change](https://github.com/szeyoong-low/canary/wiki/Trunk-based-development) (barring greenfield features, of which there is only one more left) and these ephemeral environments always start off structurally identical to the production environment, a successful deployment in development means that a successful deployment in production is highly likely.
 
-A more serious risk is that changes to infrastructure causes production to break. This is not very likely to occur given the modest scale of my project in terms of infrastructure complexity and data volumes. If such a risk becomes unacceptable, I will create a staging environment.
+A more serious risk is that changes to infrastructure causes production to break. This is not very likely to occur given the modest scale of my project in terms of infrastructure complexity and data volumes. An ephemeral environment exercises the create path, while production exercises the update path. Terraform plans differ enormously between the two: a resource that applies cleanly from scratch can force a replacement, hit an in-place-update restriction, or trip a dependency ordering problem when mutating existing state. If such a risk becomes unacceptable, I will create a staging environment.
 
-Development environments should be:
-- Spun up only when needed
-    - All PRs need to be successfully deployed to the development environment on their final commit (done by calling GitHub's Deployments API).
+Development environments should:
+- Be spun up when commits are pushed to a PR branch
 
-    - For PRs that involve changes at the infrastructure layer, the remote development environment will be spun up early and automatically (via the Terraform API) to serve as a dedicated ephemeral development environment.
+- Report their status through GitHub's Deployments API.
 
-    - For PRs that only involve changes at the application layer, development will be done locally until the remote development environment is triggered manually to satisfy CI/CD.
+- Be spun down at the end of the PR lifecycle or after prolonged inactivity (to guard against failed teardowns).
 
-- Destroyed at the end of the PR lifecycle or auto-destroyed after prolonged inactivity (to guard against failed teardowns).
-
-- Structurally identical to production (but scaled down) when created.
+- Structurally identical to production (with the caveat below) when created.
 
 > TODO: How to give development environments a consistent DNS name
 
-### Shared development resources
-Stateful resources involving high setup overhead and/or costs (e.g. RDS databases, S3 buckets holding generated chart configs) will be permanent and shared across all development environments (tagged with `development-shared`). However, database schema changes are now a shared-fate concern across concurrent PRs. Given that this is a small-scale solo project, concurrent schema changes are unlikely and a lesser concern than the high cost of RDS databases (~ $12/month).
-
-If local environments need resources that cannot be emulated locally, they will use these shared development resources. Claude suggested [LocalStack](https://www.localstack.cloud/localstack-for-aws), but I don't want to manage the complexity of setting up local emulation for now.
-
-### Tagging
-- All resources will be tagged with their `function`: billing, compute, storage, observability, etc.
-
-- Resources tied to deployments will be tagged with their `environment`: development (with PR too), production
-
-- Tagging should be managed by the provider's default tags whenever applicable. For a start, I will add `managed_by = "terraform"` so drifts are easily identifiable.
+### Test against containerised stateful resources
+Stateful resources involving high setup overhead and/or costs (e.g. RDS databases) will be containerised and/or seeded. While I lose service-specific features and fidelity, it gives me isolation at the data layer that cannot be achieved by using resources shared across all development environments. This solves the problem of local development as well without needing to use remote resources or emulators like [LocalStack](https://www.localstack.cloud/localstack-for-aws).
 
 ### Build once and promote
 Artefacts (e.g. compiled TS, container images) do not vary across environments, and it is important that only tested ones reach production. For the frontend, stop using `VITE_*` environment variables as they are inlined at build time. Inject them at runtime.
 
-This means that the container registry needs to be shared by all environments so that artefacts are preserved.
-
 ### Single AWS account
-All environments will be housed under a single AWS account for simplicity of management and monitoring. Resources will be distinguished with environment tags and access will be managed with [Attribute-based access control](https://docs.aws.amazon.com/IAM/latest/UserGuide/introduction_attribute-based-access-control.html). I will also append a per-environment suffix (e.g. `dev-pr-100`, `prod`) in case AWS requires names that are unique globally/regionally/per-account.
+All environments will be housed under a single AWS account for simplicity of management and monitoring. Resources will be distinguished with environment tags and access will be managed with [Attribute-based access control](https://github.com/szeyoong-low/canary/wiki/Defending-against-common-vulnerabilities). I will also append a per-environment suffix (e.g. `development-pr-100`, `production`) in case AWS requires names that are unique globally/regionally/per-account.
 
 Admittedly, [account-per-environment](https://docs.aws.amazon.com/whitepapers/latest/organizing-your-aws-environment/organizing-your-aws-environment.html) is standard industry practice as it limits the blast radius of mistakes. However, it requires more overhead such as setting up an organisation. I will consider splitting production out once I have everything up and running, and it will be much easier.
 
 ### Organising Terraform modules and workspaces
-- A HCP workspace can only hold one state file, so one workspace is needed per environment. All of them will be grouped under the same project. Workspaces are named after their environments (`development-pr-n` for dev).
+- A HCP workspace can only hold one state file, so one workspace is needed per environment. All of them will be grouped under the same project. Workspaces are named after their environments and PRs associated (e.g. `development-pr-n` for development), and workspace names are to be passed as the `TF_WORKSPACE` environment variable.
 
-- A common workspace will own permanent resources shared across environments, including the [development VPC](https://github.com/szeyoong-low/canary/wiki/Separate-Prod-and-Dev-VPCs), shared development resources, and ECR.
+- Ephemeral development workspaces are created using the `tfe` Terraform provider so that I can manage them as Terraform code instead of through raw API calls.
 
 - The infrastructure is defined in a root module that is parameterised per environment. These variables are:
 
 | Dimension | Example | Source |
 |---|---|---|
 | Identity | Environment name (determines resource name suffix and tag) | `terraform.workspace` |
-| Environment type configs | Instance sizes, data lifecycle policies | Declared in `.tfvars` (one for prod, one for dev - structurally identical) |
+| Environment type configs | Instance sizes, data lifecycle policies | Declared in `.tfvars` (one for production, one for development - structurally identical) |
 | Wiring | ARNs of shared resources | Data sources/remote state from bootstrap workspace |
 
-- `TF_WORKSPACE` must be set
+- A common workspace (`development-shared`) will own permanent resources shared across development environments, including the [development VPC](https://github.com/szeyoong-low/canary/wiki/Separate-Prod-and-Dev-VPCs). This should be kept to a bare minimum.
+
+### Bootstrapping
+| Layer | Workspace | Manages | Authentication |
+|---|---|---|---|
+| 0 | bootstrap | AWS OIDC IAM roles (to avoid circular dependency) | Its own OIDC role, created through clickops and self-managed (but read-only) |
+| 1 | workspace-manager | All HCP workspaces | TFE_TOKEN (no AWS at all) |
+| 2 | production, development-pr-n, development-shared | Actual infrastructure | Roles from layer 0 |
+
+When a new type of resource is brought online, layer 0 must be run to adjust the policies attached to the associated OIDC role before layer 2 runs.
+
+The bootstrap and workspace-manager workspaces were created through the console to circumvent the chicken-and-egg problem. workspace-manager itself is managed through the console. The most sensible way to run boostrap is through the Terraform CLI (runs still happen remotely) as it concerns the fundamental capabilities of Terraform in my DevOps workflow. workspace-manager is run as part of the PR lifecycle.
+
+Each layer is placed in a separate root module so that we don't upload every one for plan and apply runs even though all but one will be dead weight. We also avoid having large numbers of resources conditional on environment. (Note that a Terraform config can't create the workspace it runs in.)
 
 ### Integration with GitHub Actions
-- Infrastructure changes will generate a plan in HCP Terraform that is commented in the PR. These must be applied manually so that I can review them carefully as infrastructure destruction is often irreversible. Plan applications to main are gated by an environment with a protection rule.
+#### Production
+Every pushed commit will generate a plan against main in HCP Terraform that is commented in the PR. These will be applied automatically upon PR merge. Merging is tantamount to signing off the plan!
 
+> Failed to delete comment!
+
+I considered applying the plan manually, but this introduces room for human error. For example, let's say PR B is merged after PR A. The branch protection policy guarding PRs targeting a stale version of main enforces that B plans against the state after A (B must pull A's changes to the Terraform config). What happens if B's plan is applied first? Since Terraform plans are diffs, A's changes will be applied twice! Worse still, what if an approver forgets to apply a plan?
+
+To prevent race hazards, I added a concurrency group to queue infrastructure plans and applications sequentially.
+
+#### Development
+To grant development workspaces access to AWS via OIDC, I created the necessary OIDC provider and IAM role in the bootstrap workspace. The relevant environment variables (wildcarded) are held in a variable set, which every development workspace is seeded with.
+
+The development deployment workflow passes the list of currently open PRs as a variable. The Terraform provider then does a declarative reconciliation. This creates and destroys workspaces if necessary, so workspace lifecycle management is automated. The `tfc-workflows-github` actions have no input for setting Terraform variables. Rather than a separate API call, Claude suggested writing a pull-requests.auto.tfvars file into terraform-workspaces/ just before upload. Terraform auto-loads any `*.auto.tfvars` in the config directory, and the upload step packages the whole directory. This allows the value to travel with the config version.
+
+Closing a PR whose infrastructure wasn't destroyed first makes this apply fail rather than orphan AWS resources. The infrastructure lifecycle must run first to destroy resources tied to closed PRs. Permanent workspaces can never be destroyed through Terraform. The PR lifecycle is wrapped around the workspace workflow, which is in turn wrapped around the infrastructure lifecycle.
+
+The bootstrap workspace is managed through this so that its settings can be specified as code and it can be accorded deletion protection. However, its OIDC credentials should be managed through the console so that layer 0's functioning does not depend on layer 1 on top of it.
+
+> TODO: Inactivity
+
+```mermaid
+flowchart LR
+    GitHub["GitHub Actions"]
+    HCP["HCP Terraform"]
+
+    GitHub -- "Team token" --> HCP
+           -- "Plan & apply" --> State
+           --> HCP
+           -- "OIDC" --> AWS
+```
+
+Additional quality-of-life improvements:
 - Branches should be deleted when PRs are closed
 
 - Skip building resources that are unchanged with `actions/cache`
+
+#### Status reporting
+
 
 ### Protection against stack drifts
 Schedule Terraform plans against production that fire alerts if the plan is non-empty.
@@ -109,6 +141,7 @@ Schedule Terraform plans against production that fire alerts if the plan is non-
 - **Frontend:** TypeScript compiler, ESLint, Prettier
 - **Backend:** Ruff format and lint
 - **Infrastructure:** Terraform format and validate, TFLint
+- **Actions:** YAML formatting and linting (TODO)
 
 - Check these pre-emptively on the local machine as pre-commit hooks to avoid wasteful remote CI/CD re-runs due to trivial failures.
 
