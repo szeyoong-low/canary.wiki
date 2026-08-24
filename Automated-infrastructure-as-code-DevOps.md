@@ -79,14 +79,16 @@ Admittedly, [account-per-environment](https://docs.aws.amazon.com/whitepapers/la
 | Environment type configs | Instance sizes, data lifecycle policies | Declared in `.tfvars` (one for production, one for development - structurally identical) |
 | Wiring | ARNs of shared resources | Data sources/remote state from bootstrap workspace |
 
-- A common workspace (`development-shared`) will own permanent resources shared across development environments, including the [development VPC](https://github.com/szeyoong-low/canary/wiki/Separate-Prod-and-Dev-VPCs). This should be kept to a bare minimum.
+- Previously, I planned to have a common workspace (`development-shared`) to own permanent resources shared across development environments, such as the [development VPC](https://github.com/szeyoong-low/canary/wiki/Setting-up-a-virtual-private-cloud). However, using containers to emulate expensive resources, separating storage of build artifacts, and keeping development roles in the bootstrap workspace mean that there is no apparent use case for it.
+
+> Remove the development workspace
 
 ### Bootstrapping
 | Layer | Workspace | Manages | Authentication |
 |---|---|---|---|
 | 0 | bootstrap | AWS OIDC IAM roles (to avoid circular dependency) | Its own OIDC role, created through clickops and self-managed (but read-only) |
 | 1 | workspace-manager | All HCP workspaces | TFE_TOKEN (no AWS at all) |
-| 2 | production, development-pr-n, development-shared | Actual infrastructure | Roles from layer 0 |
+| 2 | production, development-pr-n | Actual infrastructure | Roles from layer 0 |
 
 When a new type of resource is brought online, layer 0 must be run to adjust the policies attached to the associated OIDC role before layer 2 runs.
 
@@ -98,7 +100,7 @@ Each layer is placed in a separate root module so that we don't upload every one
 #### Production
 Every pushed commit will generate a plan against main in HCP Terraform that is commented in the PR. These will be applied automatically upon PR merge. Merging is tantamount to signing off the plan!
 
-> Failed to delete comment!
+> TODO: Failed to delete comment!
 
 I considered applying the plan manually, but this introduces room for human error. For example, let's say PR B is merged after PR A. The branch protection policy guarding PRs targeting a stale version of main enforces that B plans against the state after A (B must pull A's changes to the Terraform config). What happens if B's plan is applied first? Since Terraform plans are diffs, A's changes will be applied twice! Worse still, what if an approver forgets to apply a plan?
 
@@ -129,10 +131,10 @@ flowchart LR
 Additional quality-of-life improvements:
 - Branches should be deleted when PRs are closed
 
-- Skip building resources that are unchanged with `actions/cache`
+- TODO: Skip building resources that are unchanged with `actions/cache`
 
 #### Status reporting
-
+> TODO
 
 ### Protection against stack drifts
 Schedule Terraform plans against production that fire alerts if the plan is non-empty.

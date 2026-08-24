@@ -10,7 +10,7 @@ Bring the entire tech stack deployment onto a unified AWS platform managed with 
     - Automatic deployment status reporting (branch protection rules require success)
     - Web analytics and speed insights
     - Environment variable management and injection
-    - No cold starts (Vercel's free scale to one, Railway's paid plan affords me a managed, always-on server)
+    - No cold starts (Vercel's free scale to one, Railway's paid plan affords me a managed, scale-to-one serverless instance)
     - Scheduled health checks
     - Searchable build and runtime logs
 
@@ -92,11 +92,6 @@ My company uses CloudFormation stacks. However, my colleagues told me that this 
 ### Alternatives considered - Pulumi
 Let's just say I would dread having even more Python in my codebase. I will, in due time, compile a list of my gripes with Python and TypeScript.
 
-### Trade-offs accepted - managing regions
-Even though I'm developing my app in Malaysia (ap-southeast-5), I will only deploy it to the London region (eu-west-2). I would love to do a cross-region migration, but I suspect I won't have time to do this after I move back for the new academic year. Also, many services are unavailable in Malaysia. For example, only a handful of models are supported on Bedrock.
-
-For now, I will not consider multi-region deployments.
-
 ### Alternatives considered - bringing more services onto AWS
 - I could run inference on Bedrock, but I would rather take advantage of whichever provider gives me the best deal.
 
@@ -109,3 +104,12 @@ I set a [\$20 budget](https://stackoverflow.com/questions/67680601/whats-the-dif
 
 ### Resource naming conventions
 Since AWS uses PascalCase, I will use kebab-case to distinguish defaults from custom resources.
+
+### Tagging
+- All resources will be tagged with their `function`: access-control, billing, compute, storage, logging, infrastructure-as-code.
+
+- Resources tied to deployments will be tagged with their `environment`: development (PR tagged separately), production, global, account
+
+- Tagging should be managed by the provider's default tags whenever applicable. For a start, I will add `managed_via = "terraform"` so drifts are easily identifiable. (Console-managed resources are tagged with `console`)
+
+This gives me full visibility of all resources using the Resource Groups & Tag Editor and enables [Attribute-based access control](https://github.com/szeyoong-low/canary/wiki/Automated-infrastructure-as-code-DevOps).
