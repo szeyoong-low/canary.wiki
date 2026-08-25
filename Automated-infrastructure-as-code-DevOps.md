@@ -53,13 +53,22 @@ Development environments should:
 
 - Structurally identical to production (with the caveat below) when created.
 
-> TODO: How to give development environments a consistent DNS name
-
 ### Test against containerised stateful resources
 Stateful resources involving high setup overhead and/or costs (e.g. RDS databases) will be containerised and/or seeded. While I lose service-specific features and fidelity, it gives me isolation at the data layer that cannot be achieved by using resources shared across all development environments. This solves the problem of local development as well without needing to use remote resources or emulators like [LocalStack](https://www.localstack.cloud/localstack-for-aws).
 
 ### Build once and promote
-Artefacts (e.g. compiled TS, container images) do not vary across environments, and it is important that only tested ones reach production. For the frontend, stop using `VITE_*` environment variables as they are inlined at build time. Inject them at runtime.
+Artifacts (e.g. static bundles, container images) do not vary across environments, so ideally only tested ones reach production. Currently, Vercel and Railway deploy fresh builds to production. I will move towards immutable, environment-independent artifacts stored in a central repository and promoted through the CI/CD workflow.
+
+### Global environment for non-zonal services
+To enable this promotion workflow, I will store build artifacts like frontend bundles and backend container images in a global environment.
+
+- This environment will also hold [AWS global and regional services](https://docs.aws.amazon.com/whitepapers/latest/aws-fault-isolation-boundaries/regional-services.html) (cannot be held in a VPC)
+
+- This environment will be managed through Terraform but runs will be triggered using the CLI as they are rare and are a shared-fate concern. For a solo project, a manual trigger is the most intentional way to do it. Triggering it as part of a CI/CD workflow can lead to inadvertent changes.
+
+- Object stores and databases holding user data will be tied to specific environments, not global. This is so that there is a firewall between development and production data.
+
+- Since build artifacts are held globally, it does not matter which of the workflows to destroy development infrastructure or deploy to production run first. There is no workflow race hazard.
 
 ### Single AWS account
 All environments will be housed under a single AWS account for simplicity of management and monitoring. Resources will be distinguished with environment tags and access will be managed with [Attribute-based access control](https://github.com/szeyoong-low/canary/wiki/Defending-against-common-vulnerabilities). I will also append a per-environment suffix (e.g. `development-pr-100`, `production`) in case AWS requires names that are unique globally/regionally/per-account.
@@ -80,8 +89,6 @@ Admittedly, [account-per-environment](https://docs.aws.amazon.com/whitepapers/la
 | Wiring | ARNs of shared resources | Data sources/remote state from bootstrap workspace |
 
 - Previously, I planned to have a common workspace (`development-shared`) to own permanent resources shared across development environments, such as the [development VPC](https://github.com/szeyoong-low/canary/wiki/Setting-up-a-virtual-private-cloud). However, using containers to emulate expensive resources, separating storage of build artifacts, and keeping development roles in the bootstrap workspace mean that there is no apparent use case for it.
-
-> Remove the development workspace
 
 ### Bootstrapping
 | Layer | Workspace | Manages | Authentication |
@@ -150,3 +157,5 @@ Schedule Terraform plans against production that fire alerts if the plan is non-
 - Remote CI/CD runs should be triggered manually to avoid runs on code that is not ready yet.
 
 - These status checks should pass automatically if there are no changes since the last run (git diff check) or versus the base branch (path filter).
+
+> TODO: Orchestrator that makes workflows depend on one another

@@ -27,7 +27,10 @@ With this guardrail, I can grant it `IAMFullAccess` as it is effectively capped 
 It will also be safe for the bootstrap roles and policies attached (but not the boundaries - which will be managed through the console). The only risk is that a mistake locks bootstrap out, which is rare (ideally, bootstrap shouldn't change) and recoverable through the console. The policy attachments are checked to be exclusive.
 
 ### Attribute-based access control
-Resources will be distinguished with environment tags and access will be managed with [Attribute-based access control](https://docs.aws.amazon.com/IAM/latest/UserGuide/introduction_attribute-based-access-control.html). This ensures that resources created by each environment can only be managed by that environment's OIDC role.
+> This is suspended as three policies are overly restrictive. DenyUntaggedResourceCreation allows the VPC to be created but not subnets. DenyCrossEnvironmentResourceAccess and DenyForeignEnvironmentTagOnCreation cause full failures.
+> Also, investigate potential global tag loophole
+
+Resources will be distinguished with environment tags and access will be managed with [Attribute-based access control](https://docs.aws.amazon.com/IAM/latest/UserGuide/tutorial_attribute-based-access-control.html). This ensures that resources created by each environment can only be managed by that environment's OIDC role.
 
 For apply roles (not plan roles which are read-only), we check that the resource's environment tag matches the principal's own tag. On creation, there's no tag to match yet, so we instead enforce that the principal applies the correct tag.
 
@@ -81,6 +84,9 @@ See [Infrastructure deep dive](https://github.com/szeyoong-low/canary/wiki/Infra
 ### [Checkov](https://docs.aws.amazon.com/prescriptive-guidance/latest/patterns/centralized-custom-checkov-scanning.html)
 
 ## Unauthorised access
+## Cloudflare Web Application Firewall rules
+> TODO
+
 ### Virtual private cloud and firewall
 See [Infrastructure deep dive](https://github.com/szeyoong-low/canary/wiki/Infrastructure-deep-dive)
 
@@ -90,10 +96,7 @@ See [Infrastructure deep dive](https://github.com/szeyoong-low/canary/wiki/Infra
 Cloudflare, AWS Shield
 
 ## Script injection
-
-GitHub Actions: don't directly interpolate 
-
-Passed through the environment rather than interpolated into the script body, so the dispatch input never becomes JavaScript source.
+When writing GitHub Actions, I naively interpolated externally-supplied variables into scripts. I later closed this vulnerability by passing them through intermediate environment variables so that they are treated as [literal strings](https://docs.github.com/en/actions/concepts/security/script-injections) instead of executable code.
 
 ## Prompt injection
 

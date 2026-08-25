@@ -74,9 +74,6 @@ When I started using AWS at my internship, I was surprised by how comprehensive 
 
 I will migrate the project before building out the frontend user experience as delaying this will incur technical debt once more services are added.
 
-### Use Cloudflare
-But to make sure that I'm not trading multiple vendor lock-ins for a big one, I will use Cloudflare's CDN, network proxy, and DNS (instead of CloudFront, Route 53, and Global Accelerator). They really excel at this, and I want to use the best tools for each job.
-
 ### Infrastructure-as-Code with Terraform
 To make this possible, I will specify my infrastructure in a provider-agnostic way. Terraform is the industry-standard solution.
 
