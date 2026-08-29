@@ -68,13 +68,12 @@ To achieve the third, I need to reclaim my control over infrastructure and manag
 ### Control over network security
 With all services housed within a [Virtual Private Cloud](https://github.com/szeyoong-low/canary/wiki/Setting-up-a-virtual-private-cloud), sensitive resources like storage and databases no longer need to be exposed to the internet.
 
-## Changes needed
-### Migration to AWS
+## Migration to AWS
 When I started using AWS at my internship, I was surprised by how comprehensive AWS's solutions are. There is a service for every need I have, and I can depend on enterprise-grade reliability instead of some hotshot PaaS provider that "moves fast and breaks things".
 
 I will migrate the project before building out the frontend user experience as delaying this will incur technical debt once more services are added.
 
-### Infrastructure-as-Code with Terraform
+## Infrastructure-as-Code with Terraform
 To make this possible, I will specify my infrastructure in a provider-agnostic way. Terraform is the industry-standard solution.
 
 From my experience, using the console and CLI is like using a credit card. It is easy to rack up lots of debt with no clue how it came about. Stack drifts, unversioned changes, and misconfigured infrastructure are just some of the long-term pains that it causes.
@@ -83,21 +82,16 @@ Using IaC also makes it possible to give AI coding agents context about my infra
 
 As a bonus, IaC ensures that my staging and production infrastructure are in sync.
 
-### Alternatives considered - AWS CloudFormation
+### Alternative considered - AWS CloudFormation
 My company uses CloudFormation stacks. However, my colleagues told me that this makes it difficult to take advantage of better pricing elsewhere. For example, GCP offers more competitive pricing on Kubernetes deployments and servers. To leave the door open, I will stay away from vendor-specific tools.
 
-### Alternatives considered - Pulumi
+### Alternative considered - Pulumi
 Let's just say I would dread having even more Python in my codebase. I will, in due time, compile a list of my gripes with Python and TypeScript.
 
 ### Alternatives considered - bringing more services onto AWS
 - I could run inference on Bedrock, but I would rather take advantage of whichever provider gives me the best deal.
 
 - Honestly, LangGraph doesn't give me a whole lot besides a convenient interface. The graph's nodes can be built using AWS Lambda functions and assembled as a Step Function (there would be minimal code differences!). I also don't need a FastAPI app, API Gateway will do. But this will require a major pivot away from a single containerised backend app.
-
-### Proactive cost management - Billing and Cost Management, CloudWatch, Simple Notification Service
-I set a [\$20 budget](https://stackoverflow.com/questions/67680601/whats-the-difference-between-alarm-budget-and-cloudwatch-alarms-billing) to provide me with alerts when actual or forecasted costs exceed it. To ensure I'm on top of things as I experiment with various services, I also set up a [\$10 billing alert](https://aws.amazon.com/blogs/mt/setting-up-an-amazon-cloudwatch-billing-alarm-to-proactively-monitor-estimated-charges/) to my email.
-
-> TODO: These numbers are to be adjusted based on actual usage. I may merge the two by customising the budget configuration down the line.
 
 ### Resource naming conventions
 Since AWS uses PascalCase, I will use kebab-case to distinguish defaults from custom resources.

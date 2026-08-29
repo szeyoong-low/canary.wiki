@@ -53,18 +53,5 @@ So 4 subnets in total.
 
 - Splitting at subnet portion of the IP range at the halfway mark gives a nice property: the 17th bit is the private subnet flag. Looking at the IP address instantly tells us whether it is public or private. It also gives us all private subnets in one CIDR (10.0.128.0/17) via route summarisation. An added benefit is that adding a new pair of subnets is easy as it is just like adding houses on opposite sides of a street.
 
-### Networking
-Route table
-
-- Internet Gateway provides routing target for default IP and performs 1:1 NAT between private and public IP (fully managed)
-
-> Fargate tasks in public subnets with assign_public_ip, inbound restricted to the ALB's security group only isolation is the security group — one misconfigured ingress rule and the task is on the open internet, with no second layer behind it. Also note why you need the public IP at all: Fargate must reach ECR, Secrets Manager and CloudWatch Logs to even start a task. The alternative (private subnets + interface VPC endpoints) is ~$7/month per endpoint per AZ, so you'd pay more than the NAT gateway you're avoiding.
-
-- No NAT Gateway is needed
-
-> Teardown will bite you. The most common terraform destroy failure in this exact topology is a VPC that won't delete because ALB or Fargate ENIs are still detaching — AWS releases them asynchronously, minutes after the resource is "gone." Given you're destroying VPCs on every PR close, plan for retries and explicit depends_on ordering. This is the operational risk your "guard against failed teardowns" TODO should point at.
-
-### Outbound firewall
-Security group
-
-Egress control is a stub. Worth deciding now: security groups are stateful and default to allow-all egress, so "outbound firewall" means explicitly replacing that default rule. NACLs are stateless, subnet-level, and a common source of baffling bugs — I'd skip them entirely at this scale and say so in the doc.
+### Resource distribution
+For details on how zonal resources are laid out, see [Containerised backend server](https://github.com/szeyoong-low/canary/wiki/Containerised-backend-server).

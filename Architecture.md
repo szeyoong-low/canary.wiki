@@ -7,6 +7,8 @@
 - [Setting up a virtual private cloud](https://github.com/szeyoong-low/canary/wiki/Setting-up-a-virtual-private-cloud)
 - [Edge delivery of static content](https://github.com/szeyoong-low/canary/wiki/Edge-delivery-of-static-content)
 - [Containerised backend server](https://github.com/szeyoong-low/canary/wiki/Containerised-backend-server)
+- [Proactive cost management](https://github.com/szeyoong-low/canary/wiki/Proactive-cost-management)
+- [Observability and performance monitoring](https://github.com/szeyoong-low/canary/wiki/Observability-and-performance-monitoring)
 
 ## Security
 - [Defending against common vulnerabilities](https://github.com/szeyoong-low/canary/wiki/Defending-against-common-vulnerabilities)

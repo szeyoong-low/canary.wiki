@@ -1,7 +1,8 @@
 ## Decisions
 - Manage DNS records through Terraform
 - Continue using Cloudflare's DNS, CDN, and reverse proxying
-- Store and serve static content using Cloudflare Workers static content
+- Store and serve static content using Cloudflare Workers
+- Build static assets once and promote
 
 ## Context
 - I currently use Cloudflare's DNS, CDN, and reverse proxying for my Vercel-hosted frontend, managed through the console (yikes). The latter two come with the former.
@@ -17,7 +18,7 @@ Note that no matter which option I choose, the frontend can be considered comple
 ### Reverse proxy, DNS, CDN
 Not too different as far as I can tell.
 
-| Metric | [AWS CloudFront](https://aws.amazon.com/cloudfront/pricing/?nc=sn&loc=3) | [CloudFlare](https://www.cloudflare.com/plans/#application-services) |
+| Metric | [AWS CloudFront](https://aws.amazon.com/cloudfront/pricing/?nc=sn&loc=3) | [Cloudflare](https://www.cloudflare.com/plans/#application-services) |
 |---|---|---|
 | Pricing | Free [(yes, no overage)](https://docs.aws.amazon.com/AmazonCloudFront/latest/DeveloperGuide/flat-rate-pricing-plan.html?refid=bdbb278d-6d78-4cd9-9c3b-82aca1fe11a5#usage-allowance) | Free |
 | Domain name service | ✓ | ✓ |
@@ -42,7 +43,7 @@ Cloudflare's R2 is an [S3-compatible object storage solution](https://www.cloudf
 Egress fees rule out proxying S3 with CloudFront as it incurs origin egress fees on cache misses. Using R2 or a single provider does not (in-house traffic).
 
 ### Access control
-Mixing cloud providers creates an origin-access problem. I need to either make my bucket public (horrible, anyone can bypass my reverse proxy/WAF/cache to hit my bucket's origin directly and rack up egress cost) and restrict it to Cloudflare's IP ranges (extremely fiddly) with a bucket policy, or use a secret header (which requires an ALB or Lambda to inspect traffic). CloudFlare's [Cloud connector](https://developers.cloudflare.com/rules/cloud-connector/) it is still in beta and still requires a public bucket.
+Mixing cloud providers creates an origin-access problem. I need to either make my bucket public (horrible, anyone can bypass my reverse proxy/WAF/cache to hit my bucket's origin directly and rack up egress cost) and restrict it to Cloudflare's IP ranges (extremely fiddly) with a bucket policy, or use a secret header (which requires an ALB or Lambda to inspect traffic). Cloudflare's [Cloud connector](https://developers.cloudflare.com/rules/cloud-connector/) it is still in beta and still requires a public bucket.
 
 Using a single provider avoids such hacks and vulnerabilities.
 - [CloudFront's OAC](https://aws.amazon.com/blogs/networking-and-content-delivery/amazon-cloudfront-introduces-origin-access-control-oac/) is a first-class managed solution that allows me to keep my S3 bucket fully private.
@@ -50,7 +51,7 @@ Using a single provider avoids such hacks and vulnerabilities.
 - Cloudflare eliminates this headache. With S3 there are two hostnames: the bucket endpoint and the CloudFront one. With R2, I can bind a custom domain. There is no way to end run the proxy. Read on to see how the security implications are mitigated.
 
 ### Workers static assets
-Cloudflare even provides an option that is [highly similar to Vercel](https://developers.cloudflare.com/workers/static-assets/). All that is needed is an extra Worker to act as a lightweight web server, and most of the work will be abstracted away behind a simple CLI API. Static asset requests are free.
+Cloudflare even provides an option that is [highly similar to Vercel](https://developers.cloudflare.com/workers/static-assets/). All that is needed is an extra Worker to act as a lightweight web server, and most of the work will be abstracted away behind a simple CLI API.
 
 While I would prefer promoting builds and using a more cloud-agnostic way that I can migrate to AWS if I choose to, I realised that hand rolling is not as straightforward as I imagined and risks causing severe delays to my go-live plans.
 
@@ -58,10 +59,10 @@ While I would prefer promoting builds and using a more cloud-agnostic way that I
 
 It is regrettable that I barely understood how my frontend worked when I deployed it using the abstractions that Vercel offered. But I think Cloudflare Workers is a helpful stepping stone.
 
-The Workers free plan [is more than enough for my needs](https://developers.cloudflare.com/workers/platform/limits/)
+The Workers free plan [is more than enough for my needs](https://developers.cloudflare.com/workers/platform/limits/). Static asset requests are free.
 
-## Artifact lifecycle
-### Abstractions provided by Cloudflare Workers
+## Artifact lifecycle managed with Cloudflare Workers
+### Abstractions provided
 - Immutable, versioned deployments with atomic promotion and instant rollback (pointer model)
 - Per-PR preview URLs
 - Storage of static assets, binding with domain name, data lifecycle management
@@ -79,11 +80,11 @@ A job will transpile and bundle the HTML, CSS, and JavaScript using Vite. This i
 I will use Cloudflare's Vite plugin. It replaces Vite's Node-based dev server with `workerd` (the real Cloudflare runtime) via Vite's Environment API. This runs the Worker code in dev exactly as it will in production, while keeping HMR for the React side. `vite build` then emits the Worker bundle + assets in the layout Wrangler expects.
 
 ### Development previews
-- `wrangler versions upload --tag <git-sha> --preview-alias dev-<n> ` pushes an immutable, environment-independent artifact to a central repository (managed by Cloudflare).
+- `wrangler versions upload --tag <git-sha> --preview-alias dev-<n>` pushes an immutable, environment-independent artifact to a central repository (managed by Cloudflare).
     - This gives me a consistent, custom preview URL at `dev-<n>-<worker-name>.<subdomain>.workers.dev`, which is important so that I can use a Regex pattern to allow only my development branch origins in the backend CORS middleware.
     - This also gives me one Worker and many versions. Version retention is managed by Cloudflare.
     - The trade-off is that bindings and environment variables are part of the version. This is not a concern as explained above.
-    - I will tag versions with the Git SHA. This gives me a constant ID to deploy and rollback to.
+    - I will tag versions with the Git commit SHA. This gives me a constant ID to deploy and rollback to.
 
 > TODO: only do this on first push or if there are changes to the frontend directory
 
@@ -101,12 +102,14 @@ For both development and production, add a health check as a new job. Just check
 ### Trade-offs accepted temporarily
 > Credential isolation is weaker: one CLOUDFLARE_API_TOKEN repo secret can deploy both prod and previews, so a malicious PR-triggered workflow could reach production. The mitigation is pull_request_target hygiene / environment-scoped secrets / separate scoped tokens.
 > Anyone can hit development URLs: Cloudflare access
+> Simplicity with bucket per environment, but introduces race condition. Can revisit this.
 
 ## Manage the worker on Terraform
 If it is a `cloudflare_workers_script`, it will own the bundle. This means every `wrangler deploy` causes drift, and `terraform apply` will just roll back new promotions. I will manage only the worker container as `cloudflare_worker` and its custom domain as `cloudflare_workers_custom_domain`. This is the [pattern endorsed by Cloudflare](https://developers.cloudflare.com/workers/platform/infrastructure-as-code/).
 
 ## Cache control
 > TODO: Override with a _headers file rather than setting headers in code.
+> TODO: Stop Cloudflare from rejecting GitHub Actions bot
 
 Vite emits content-hashed asset filenames (JavaScript and CSS), while index.html is unhashed. This gives us nice caching behaviour without having to purge files on promotion.
 

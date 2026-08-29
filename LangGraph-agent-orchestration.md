@@ -30,7 +30,7 @@ flowchart LR
 
 By using `init_chat_model` to call models with OpenAI compatible schemas, swapping models will not involve any breaking changes.
 
-### Alternatives considered: LangChain
+### Alternative considered: LangChain
 While LangGraph is not needed for the MVP's linear flow, setting up its infrastructure upfront affords better scalability.
 - It allows more nodes and complex logic to be added (e.g. conditionally move to insight node, seek clarification from the user or reprompt if errors occur, reprompt if there are no suitable tools). This is more a deterministic workflow than an simple autonomous [ReAct loop](https://www.mindstudio.ai/blog/what-is-react-loop-ai-agent-reasoning).
 - It makes it possible for state to be persisted across prompts (e.g. across multiple chart generations in a report), so a loop is introduced.
