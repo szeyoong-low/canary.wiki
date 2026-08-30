@@ -10,7 +10,7 @@ Bring the entire tech stack deployment onto a unified AWS platform managed with 
     - Automatic deployment status reporting (branch protection rules require success)
     - Web analytics and speed insights
     - Environment variable management and injection
-    - No cold starts (Vercel's free scale to one, Railway's paid plan affords me a managed, scale-to-one serverless instance)
+    - No cold starts (Vercel's free scale to one, Railway's paid plan affords me a managed serverless instance)
     - Scheduled health checks
     - Searchable build and runtime logs
 

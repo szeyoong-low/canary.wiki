@@ -78,22 +78,27 @@ Configures a trust relationship between AWS and HCP Terraform, so that no long-t
 Automatically enabled on all public repositories.
 
 ### Secret Manager
-See [Infrastructure deep dive](https://github.com/szeyoong-low/canary/wiki/Infrastructure-deep-dive)
+I will manage the entries with Terraform. Of course, I'm not going to have secrets lying around in my Terraform modules. I will inject them as a mapping through a sensitive Terraform variable, separate for production and development. They'll appear verbatim in Terraform state, but since I host state in HCP Terraform, I'm good on this.
+
+[Secrets cost money](https://aws.amazon.com/secrets-manager/pricing/), but multiple key-value pairs can be stored in a single secret in JSON format. I will make every environment value a secret then. In this case, secrets will be dirt cheap. I will also delete the secrets of the development environments immediately. I will just leave encryption as AWS-managed.
 
 ## Infrastructure vulnerabilities
 ### [Checkov](https://docs.aws.amazon.com/prescriptive-guidance/latest/patterns/centralized-custom-checkov-scanning.html)
 
-## Unauthorised access
-## Cloudflare Web Application Firewall rules
+## Network vulnerabilities
+### Cloudflare Web Application Firewall rules
 > TODO
 
-### Virtual private cloud and firewall
-See [Infrastructure deep dive](https://github.com/szeyoong-low/canary/wiki/Infrastructure-deep-dive)
+### [Request smuggling](https://portswigger.net/web-security/request-smuggling)
+The load balancer rejects rather than forwards malformed headers which may be read differently by the backend server.
+
+### Virtual private cloud
+> Link to backend and database deep dives
 
 ### Authentication + rate limiting + user credits
 
 ## Distributed denial-of-service attacks
-Cloudflare, AWS Shield
+Cloudflare
 
 ## Script injection
 When writing GitHub Actions, I naively interpolated externally-supplied variables into scripts. I later closed this vulnerability by passing them through intermediate environment variables so that they are treated as [literal strings](https://docs.github.com/en/actions/concepts/security/script-injections) instead of executable code.

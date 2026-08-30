@@ -48,7 +48,7 @@ I observed that this might not be a great idea in reality.
 
 The most pragmatic reason is that I already have a working container image that ran on Render and Railway. Lambda deployment is also a lot messier as dependencies need to be bundled together or zipped separately into a Lambda. Code and dependencies will need to be stored to an S3 bucket, which runs into the same complexity as the frontend (I managed to sidestep this by using the abstraction provided by Cloudflare Workers). Nonetheless, I will revisit this decision once the app is fully built out as using Fargate is very costly (see below).
 
-### Application Load Balancer as reverse proxy
+### [Application Load Balancer](https://docs.aws.amazon.com/elasticloadbalancing/latest/userguide/how-elastic-load-balancing-works.html) as reverse proxy
 While this is an idiomatic pattern, it's worth explaining why this is used over close alternatives. What I need is simply a path to route HTTPS requests (OSI level 7), so it makes sense to use an [Application Load Balancer](https://medium.com/@xiaotiancheng.orange/comparison-between-alb-nlb-and-glb-4444f3291173). A load balancer is needed to distribute traffic evenly among multiple Fargate instances, which an API Gateway [does not provide](https://www.ibm.com/think/topics/api-gateway-vs-load-balancer). I don't need most of what API Gateways provide, which includes route routing and authentication, as these are covered by my app. A nice side effect is that regular health checks come for free.
 
 ALBs are [expensive](https://aws.amazon.com/elasticloadbalancing/pricing/). If each environment gets its own ALB at ~$20/month, I will spend $40-60/month on a single component. For now, I will accept this as the price of removing uncertainty, but I will revisit this once my app is fully built up. Infrastructure discipline is extremely important, so PRs should only be opened when serious work is being done.
@@ -56,13 +56,15 @@ ALBs are [expensive](https://aws.amazon.com/elasticloadbalancing/pricing/). If e
 ### Elastic Container Service clusters and spot instances
 My biggest misconception of Fargate was that it scales to zero like the PaaS providers I'm used to. Fargate is best understood as a managed EC2 instance that runs containers. Scaling is your own business.
 
-Since my backend is relatively interruption-tolerant (since I'm expecting a ~60s P99, it can respond within two minutes before forced shutdown in all but extremely rare cases), I will run tasks on Fargate spot to take advantage of a [70% discount](https://aws.amazon.com/fargate/pricing/). Nonetheless, the base load must be held on a Fargate otherwise there will be periods of zero capacity during a reclaim.
+Since my backend is relatively interruption-tolerant (since I'm expecting a ~60s P99, it can respond within two minutes before forced shutdown in all but extremely rare cases), I will run tasks on Fargate spot to take advantage of a [70% discount](https://aws.amazon.com/fargate/pricing/). Nonetheless, the base load must be held on an on-demand instance otherwise there will be periods of zero capacity during a reclaim.
 
-AWS makes this safer by [deregistering targets](https://www.amazonaws.cn/en/new/2023/amazon-elastic-container-service-improves-accuracy-of-service-load-balancing/) before issuing a SIGTERM message so that no new traffic is sent to the instance being shut down. [`stopTimeout` and deregistration delay](https://repost.aws/knowledge-center/fargate-spot-termination-notice) should be less than two minutes. Uvicorn must actually catch SIGTERM and drain in-flight requests (`--timeout-graceful-shutdown`), and the ALB idle timeout for pruning connections must be reduced below the default 60s. Exec form must be used over shell form for `CMD`, as `sh` is PID 1 and uvicorn never sees SIGTERM.
+AWS makes this safer by [deregistering targets from the ALB target group](https://www.amazonaws.cn/en/new/2023/amazon-elastic-container-service-improves-accuracy-of-service-load-balancing/) before issuing a SIGTERM message to the Spot task so that no new traffic is sent to the instance being shut down. [`stopTimeout` and deregistration delay](https://repost.aws/knowledge-center/fargate-spot-termination-notice) for the task should be less than two minutes. (Don't confuse the ALB with the ECS task.) Exec form must be used over shell form for `CMD`, as `sh` is PID 1 and uvicorn never sees SIGTERM.
 
 Inefficient resource allocation is poor cost discipline as Fargate bills per second based on vCPU and memory reserved, not consumed. However, auto-scaling based on compute capacity utilised is a poor metric as my container is an asynchronous service that spends most of its time awaiting responses from external APIs. CPU usage can be low while the instance is saturated with concurrent in-flight requests. I will scale and route traffic based on the request count per target.
 
 As discussed, I aim to always have a container running to avoid cold starts since I'm planning for steady traffic. However, I will scale to zero during the wee hours of the morning. I with set a minimum task count of one and a maximum of two for peak hours, and zero and one respectively during off-peak hours and for development. This is more targeted than setting predictive scaling based on time. If there is more than one task, they should be split evenly between the two subnets in different Availability Zones.
+
+As for the vCPU and memory, I will start with the lowest configuration possible (.25vCPU/512MiB) and crank up if performance is inadequate. This is a far cry from what I got with Railway (8vCPU/8GB).
 
 ### Cold start mitigation
 Accordingly, cold starts aren't a major concern, though I will pick the following [tried-and-tested](https://aws.plainenglish.io/taming-cold-starts-on-aws-fargate-the-architecture-behind-sub-5-second-task-launches-622ebd73b051) low-hanging fruits:
@@ -84,11 +86,14 @@ Since my container gets requests over the public Internet and fetches data over 
 Public IPs will be assigned to the Fargate instances as they must reach regional resources outside the VPC like ECR, Secrets Manager, and CloudWatch Logs. The alternative is extremely pricey [interface VPC endpoints](https://aws.amazon.com/privatelink/pricing/).
 
 ### Route tables
-The [Internet Gateway](https://docs.aws.amazon.com/vpc/latest/userguide/VPC_Internet_Gateway.html#vpc-igw-internet-access) provides routing target for the default IP address and performs 1:1 NAT between private and public IP. For now, all traffic is between the backend containers and the public Internet, so the route tables <<>>.
+The [Internet Gateway](https://docs.aws.amazon.com/vpc/latest/userguide/VPC_Internet_Gateway.html#vpc-igw-internet-access) provides routing target for the default IP address and performs 1:1 NAT between private and public IP. For now, all traffic is between the backend containers and the public Internet, so no other [route table entries](https://docs.aws.amazon.com/vpc/latest/userguide/subnet-route-tables.html) are needed.
 
-### Outbound firewall
-Security groups are stateful and default to allow-all egress.
-NACLs are stateless, subnet-level, and a common source of baffling bugs.
+### Inbound firewall
+I will use [Security Groups](https://docs.aws.amazon.com/vpc/latest/userguide/security-group-rules.html) to gate access to the backend. They are stateful (will allow egress if ingress is allowed) and default to deny-all ingress and allow-all egress (since both access the public Internet).
+
+The ALB's SG takes all 443 (HTTPS) from the Internet, while the task's SG opens 8000 only to the ALB SG. Both get allow-all egress. This makes the ALB a watertight reverse proxy for the task.
+
+[Network Access Control Lists](https://docs.aws.amazon.com/vpc/latest/userguide/vpc-network-acls.html) operate at the subnet-level, so they are unsuitable for now.
 
 ## Domain names
 ### Serve backend at a subdomain
@@ -98,7 +103,12 @@ I could prepend an `/api/*` path segment and use a Cloudflare Worker as a revers
 The development preview URLs are unique per pull request (e.g. `https://dev-n-canary.low-szeyoong.workers.dev`), so they cannot be enumerated in the `ALLOWED_ORIGINS` list. Instead, `CORSMiddleware` is configured with `allow_origin_regex` to match the predictable pattern, which I specified when [deploying Cloudflare workers](https://dev-\d+-canary\.low-szeyoong\.workers\.dev). The `ALLOWED_ORIGINS` variable continues to hold the explicit whitelist for `localhost:5030` (dev) and the stable production URL.
 
 ### Consistent URL format for development
-In return, my frontend depends on the backend preview URLs being `dev-n.api.canary.markets`. I will add a wildcard DNS record and ACM certificate.
+In return, my frontend depends on the backend preview URLs being `dev-n-api.canary.markets`. Per-PR CNAME records are needed to associate a subdomain with an ALB. Note the hyphen: [Cloudflare's Universal SSL](https://developers.cloudflare.com/ssl/edge-certificates/universal-ssl/) only covers the apex and first-level subdomains, so a nested `dev-n.api.canary.markets` has no edge certificate and fails the TLS handshake with `ERR_SSL_VERSION_OR_CIPHER_MISMATCH` before a request is made. Deeper wildcards need [Advanced Certificate Manager](https://developers.cloudflare.com/ssl/edge-certificates/advanced-certificate-manager/), which is chargeable, so the name is flattened instead. For the same reason, I don't support `www.api.canary.markets`.
+
+### TLS certificate
+When Cloudflare [proxies traffic to an origin](https://developers.cloudflare.com/dns/proxy-status/use-cases/), it terminates TLS with the client at the edge and establishes a separate secure communication with the origin server (ALB on AWS). The origin has to present a [TLS certificate](https://www.cloudflare.com/learning/ssl/what-is-an-ssl-certificate/) Cloudflare will accept.
+
+I will get a public certificate from AWS Certificate Manager, which is free and trusted by Cloudflare's strictest origin mode. One wildcard cert issued once in the global workspace for `*.canary.markets` as [SANs](https://support.dnsimple.com/articles/what-is-ssl-san/) avoids waiting on ACM issuance plus DNS propagation before the ALB for a new PR can come up.
 
 ## Artifact lifecycle
 ### Build on GitHub Actions runner
@@ -119,26 +129,28 @@ The ECS task definition managed through Terraform should take a variable that is
 There is already a concurrency group guarding the production deployment workflow.
 
 ### Deployment status checks
-For development environments, add a health check as a new job. Just check that a `status=200` is returned when hitting `/health`.
+For development environments, add a health check as a new job. Just check that a `status=200` is returned when curling `/health` through the development URL.
 
 For production, replace the automatic Railway deployment workflow with a new GitHub Action to do the same thing.
 
-Ongoing health checks are provided by the load balancer.
+Ongoing health checks are provided by the load balancer. [Don't confuse](https://www.reddit.com/r/aws/comments/lnmm2e/does_anyone_have_a_good_explanation_of_how_the/) the load balancer's check (which only decides where to route) with the ECS task definition's (notice a wedged task and replace it even after the load balancer has stopped sending it traffic). Note that the image [must have its own healthcheck](https://docs.aws.amazon.com/AmazonECS/latest/developerguide/healthcheck.html).
 
 ### Instant rollback
 Just point the service to a prior task definition revision by enabling the ECS deployment circuit breaker with rollback and making sure the ECR lifecycle policy can't expire the image.
 
-## Secret protection
-I will store secrets in AWS Secrets Manager, managed with Terraform. Of course, I'm not going to have secrets lying around in my Terraform modules. I will inject them as terraform variables marked sensitive. They'll appear verbatim in Terraform state, but since I host state in HCP Terraform, I'm good on this.
+## Teardown hazard
+The most common terraform destroy failure in this exact topology is a VPC that won't delete because ALB or Fargate ENIs are still detaching. AWS releases them asynchronously, minutes after the resource is "gone". When Terraform destroys the subnets and security groups it gets a DependencyViolation because an ENI still references them.
 
-[Secrets cost money](https://aws.amazon.com/secrets-manager/pricing/), so non-sensitive environment variables should just live in the task definition.
+I will allow for multiple retries and use Hashicorp's time provider to wedge a delay in between.
 
 ## Revisit if
 - Measure the P99 response time. This will determine whether Fargate spot is defensible.
-
-> TODO: Teardown will bite you. The most common terraform destroy failure in this exact topology is a VPC that won't delete because ALB or Fargate ENIs are still detaching — AWS releases them asynchronously, minutes after the resource is "gone." Given you're destroying VPCs on every PR close, plan for retries and explicit depends_on ordering. This is the operational risk your "guard against failed teardowns" TODO should point at.
 
 ## References
 - [AWS Fargate or AWS Lambda?](https://docs.aws.amazon.com/decision-guides/latest/decision-guides/fargate-or-lambda.html)
 - [Fargate vs. Lambda: An Easy Guide to Choosing the Right Kind of “Serverless”](https://medium.com/@repobaby/fargate-vs-lambda-an-easy-guide-to-choosing-the-right-kind-of-serverless-82d45457e35f)
 - [Vercel's fluid compute](https://vercel.com/blog/scale-to-one-how-fluid-solves-cold-starts)
+- [What is TCP/IP?](https://www.cloudflare.com/learning/ddos/glossary/tcp-ip/)
+- [What is asymmetric encryption?](https://www.cloudflare.com/learning/ssl/what-is-asymmetric-encryption/)
+- [What is BGP? | BGP routing explained](https://www.cloudflare.com/learning/security/glossary/what-is-bgp/)
+- [What happens in a TLS handshake? | SSL handshake](https://www.cloudflare.com/learning/ssl/what-happens-in-a-tls-handshake/)

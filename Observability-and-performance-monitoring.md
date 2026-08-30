@@ -24,6 +24,10 @@ These logs should be formatted and tagged systematically so that they can be que
 - Cost effective
 - Native integration with many AWS applications
 
+I will manage log groups through Terraform rather than through ECS task definitions, otherwise there is no retention policy on them. Logs will bill forever and nothing removes them on teardown.
+
+Ingestion dominates the bill.
+
 ### Alternative considered: S3
 
 ### Alternative considered: Database

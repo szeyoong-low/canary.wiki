@@ -43,7 +43,7 @@ Cloudflare's R2 is an [S3-compatible object storage solution](https://www.cloudf
 Egress fees rule out proxying S3 with CloudFront as it incurs origin egress fees on cache misses. Using R2 or a single provider does not (in-house traffic).
 
 ### Access control
-Mixing cloud providers creates an origin-access problem. I need to either make my bucket public (horrible, anyone can bypass my reverse proxy/WAF/cache to hit my bucket's origin directly and rack up egress cost) and restrict it to Cloudflare's IP ranges (extremely fiddly) with a bucket policy, or use a secret header (which requires an ALB or Lambda to inspect traffic). Cloudflare's [Cloud connector](https://developers.cloudflare.com/rules/cloud-connector/) it is still in beta and still requires a public bucket.
+Mixing cloud providers creates an origin-access problem. I need to either make my bucket public (horrible, anyone can bypass my reverse proxy/WAF/cache to hit my bucket's origin directly and rack up egress cost) and restrict it to Cloudflare's IP ranges with a bucket policy (possible with a [data source](https://registry.terraform.io/providers/cloudflare/cloudflare/latest/docs/data-sources/ip_ranges), but can drift silently between applies), or use a secret header (which requires an ALB or Lambda to inspect traffic). Cloudflare's [Cloud connector](https://developers.cloudflare.com/rules/cloud-connector/) it is still in beta and still requires a public bucket.
 
 Using a single provider avoids such hacks and vulnerabilities.
 - [CloudFront's OAC](https://aws.amazon.com/blogs/networking-and-content-delivery/amazon-cloudfront-introduces-origin-access-control-oac/) is a first-class managed solution that allows me to keep my S3 bucket fully private.
@@ -70,7 +70,7 @@ The Workers free plan [is more than enough for my needs](https://developers.clou
 ### Injecting environment variables
 To make artifacts environment-independent, I will stop using `VITE_*` environment variables as they are inlined at build time. Instead, I will use the Cloudflare Worker to inject them at runtime. Cloudflare provides a `HTMLRewriter` on the `index.html` response, which I can use to inject a script into `<head>`. `HTMLRewriter` streams the file (which is already extremely tiny since everything lives in the JavaScript bundle).
 
-These values can be determined from the request hostname via a mapping. For production, this will always be the custom domain for backend. For development, this will be derived from the environment (`dev-42-canary.<sub>.workers.dev` -> `development-pr-n.api.canary.markets`). They are not secret as anything that reaches a browser is public. Thus, only one worker is needed.
+These values can be determined from the request hostname via a mapping. For production, this will always be the custom domain for backend. For development, this will be derived from the environment (`dev-n-canary.low-szeyoong.workers.dev` -> `dev-n-api.canary.markets`). They are not secret as anything that reaches a browser is public. Thus, only one worker is needed.
 
 What if I want to set environment variables in the true sense of the word? The way it works with Workers is that they all go into `wrangler.toml`. Still, only one worker is needed.
 
