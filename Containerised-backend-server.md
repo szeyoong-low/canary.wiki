@@ -90,7 +90,9 @@ Public IPs will be assigned to the Fargate instances as they must reach regional
 ### Route tables
 The [Internet Gateway](https://docs.aws.amazon.com/vpc/latest/userguide/VPC_Internet_Gateway.html#vpc-igw-internet-access) provides routing target for the default IP address and performs 1:1 NAT between private and public IP. For now, all traffic is between the backend containers and the public Internet, so no other [route table entries](https://docs.aws.amazon.com/vpc/latest/userguide/subnet-route-tables.html) are needed.
 
-### Inbound firewall
+### Security groups as firewall
+> TODO: allow only Cloudflare IPs
+
 I will use [Security Groups](https://docs.aws.amazon.com/vpc/latest/userguide/security-group-rules.html) to gate access to the backend. They are stateful (will allow egress if ingress is allowed) and default to deny-all ingress and allow-all egress (since both access the public Internet).
 
 The ALB's SG takes all 443 (HTTPS) from the Internet, while the task's SG opens 8000 only to the ALB SG. Both get allow-all egress. This makes the ALB a watertight reverse proxy for the task.

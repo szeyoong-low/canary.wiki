@@ -1,6 +1,3 @@
-## Services
-To find out what you can do with it, check [this](https://github.com/szeyoong-low/canary/wiki/Services) out.
-
 ## Design choices
 ### DevOps
 - [Trunk-based development](https://github.com/szeyoong-low/canary/wiki/Trunk-based-development)
@@ -38,6 +35,7 @@ To find out what you can do with it, check [this](https://github.com/szeyoong-lo
 - [LangGraph agent orchestration](https://github.com/szeyoong-low/canary/wiki/LangGraph-agent-orchestration)
 
 ### Product & design
+- [Problem statement](https://github.com/szeyoong-low/canary/wiki/Problem-statement)
 - [Organise charts as reports](https://github.com/szeyoong-low/canary/wiki/Organise-charts-as-reports)
 
 ### Frontend

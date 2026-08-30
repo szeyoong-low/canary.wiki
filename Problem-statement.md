@@ -1,0 +1,2 @@
+- For the junior analysts and consultants: 
+- For the senior rainmaker and aspiring finance bro
