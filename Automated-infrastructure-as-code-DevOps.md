@@ -116,7 +116,7 @@ To prevent race hazards, I added a concurrency group to queue infrastructure pla
 #### Development
 To grant development workspaces access to AWS via OIDC, I created the necessary OIDC provider and IAM role in the bootstrap workspace. The relevant environment variables (wildcarded) are held in a variable set, which every development workspace is seeded with.
 
-The development deployment workflow passes the list of currently open PRs as a variable. The Terraform provider then does a declarative reconciliation. This creates and destroys workspaces if necessary, so workspace lifecycle management is automated. The `tfc-workflows-github` actions have no input for setting Terraform variables. Rather than a separate API call, Claude suggested writing a pull-requests.auto.tfvars file into terraform-workspaces/ just before upload. Terraform auto-loads any `*.auto.tfvars` in the config directory, and the upload step packages the whole directory. This allows the value to travel with the config version.
+The development deployment workflow passes the list of currently open PRs as a variable. The Terraform provider then does a declarative reconciliation. This creates and destroys workspaces if necessary, so workspace lifecycle management is automated. The `tfc-workflows-github` actions have no input for setting Terraform variables. Rather than a separate API call, Claude suggested writing a pull-requests.auto.tfvars file into terraform/workspace-manager/ just before upload. Terraform auto-loads any `*.auto.tfvars` in the config directory, and the upload step packages the whole directory. This allows the value to travel with the config version.
 
 Closing a PR whose infrastructure wasn't destroyed first makes this apply fail rather than orphan AWS resources. The infrastructure lifecycle must run first to destroy resources tied to closed PRs. Permanent workspaces can never be destroyed through Terraform. The PR lifecycle is wrapped around the workspace workflow, which is in turn wrapped around the infrastructure lifecycle.
 
@@ -152,9 +152,7 @@ Schedule Terraform plans against production that fire alerts if the plan is non-
 - **Infrastructure:** Terraform format and validate, TFLint
 - **Actions:** YAML formatting and linting (TODO)
 
-- Check these pre-emptively on the local machine as pre-commit hooks to avoid wasteful remote CI/CD re-runs due to trivial failures.
-
-- Remote CI/CD runs should be triggered manually to avoid runs on code that is not ready yet.
+- Check and fix these pre-emptively on the local machine as pre-commit and pre-push hooks to avoid wasteful remote CI/CD re-runs due to trivial failures.
 
 - These status checks should pass automatically if there are no changes since the last run (git diff check) or versus the base branch (path filter).
 

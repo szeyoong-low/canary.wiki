@@ -56,6 +56,8 @@ ALBs are [expensive](https://aws.amazon.com/elasticloadbalancing/pricing/). If e
 ### Elastic Container Service clusters and spot instances
 My biggest misconception of Fargate was that it scales to zero like the PaaS providers I'm used to. Fargate is best understood as a managed EC2 instance that runs containers. Scaling is your own business.
 
+> TODO: Will do later
+
 Since my backend is relatively interruption-tolerant (since I'm expecting a ~60s P99, it can respond within two minutes before forced shutdown in all but extremely rare cases), I will run tasks on Fargate spot to take advantage of a [70% discount](https://aws.amazon.com/fargate/pricing/). Nonetheless, the base load must be held on an on-demand instance otherwise there will be periods of zero capacity during a reclaim.
 
 AWS makes this safer by [deregistering targets from the ALB target group](https://www.amazonaws.cn/en/new/2023/amazon-elastic-container-service-improves-accuracy-of-service-load-balancing/) before issuing a SIGTERM message to the Spot task so that no new traffic is sent to the instance being shut down. [`stopTimeout` and deregistration delay](https://repost.aws/knowledge-center/fargate-spot-termination-notice) for the task should be less than two minutes. (Don't confuse the ALB with the ECS task.) Exec form must be used over shell form for `CMD`, as `sh` is PID 1 and uvicorn never sees SIGTERM.

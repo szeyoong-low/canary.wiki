@@ -4,9 +4,10 @@
 | Cloudflare | Workers (edge compute) | [Free tier](https://developers.cloudflare.com/workers/platform/limits/) | $0 | - |
 | Cloudflare | Frontend bundle storage | [Free tier](https://developers.cloudflare.com/workers/platform/limits/) | $0 | - |
 | Cloudflare | Domain Name Server | [Free tier](https://www.cloudflare.com/plans/#application-services) | $0 | - |
+| Cloudflare | Universal TLS Certificate | [Free tier](https://developers.cloudflare.com/ssl/edge-certificates/universal-ssl/) | $0 | - |
 | Cloudflare | Content Delivery Network | [Free tier](https://www.cloudflare.com/plans/#application-services) | $0 | - |
 | Cloudflare | Frontend Web Application Firewall, DDoS protection, bot mitigation | [Free tier](https://www.cloudflare.com/plans/#application-services) | $0 | - |
-| Cloudflare | Frontend reverse proxying | [Free tier](https://www.cloudflare.com/plans/#application-services) | $0 | - |
+| Cloudflare | Frontend and backend reverse proxying | [Free tier](https://www.cloudflare.com/plans/#application-services) | $0 | - |
 | Hashicorp | HCP Terraform | [Free tier](https://www.hashicorp.com/en/pricing) | $0 | - |
 | AWS | Elastic Container Registry | [Variable](https://aws.amazon.com/ecr/pricing/) | $? | [Stringent lifecycle policy, cut image size aggressively](https://github.com/szeyoong-low/canary/wiki/Containerised-backend-server) |
 | AWS | Fargate | [Fixed cost](https://aws.amazon.com/fargate/pricing/) | $? | [Use spot instances, scale based on traffic and time](https://github.com/szeyoong-low/canary/wiki/Containerised-backend-server) |
