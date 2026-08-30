@@ -86,9 +86,6 @@ I will manage the entries with Terraform. Of course, I'm not going to have secre
 ### [Checkov](https://docs.aws.amazon.com/prescriptive-guidance/latest/patterns/centralized-custom-checkov-scanning.html)
 
 ## Network vulnerabilities
-### Cloudflare Web Application Firewall rules
-> TODO
-
 ### [Request smuggling](https://portswigger.net/web-security/request-smuggling)
 The load balancer rejects rather than forwards malformed headers which may be read differently by the backend server.
 
@@ -97,8 +94,11 @@ The load balancer rejects rather than forwards malformed headers which may be re
 
 ### Authentication + rate limiting + user credits
 
-## Distributed denial-of-service attacks
-Cloudflare
+### Distributed denial-of-service attacks and bot mitigation
+Cloudflare's Web Application Firewall rules take care of this for both the frontend and backend.
+
+### Bot Fight Mode - unable to exempt health checks
+CI/CD runners in data centres cannot get pass Bot challenges. The only way out is to disable Cloudflare's [Bot Fight Mode](https://developers.cloudflare.com/bots/get-started/bot-fight-mode/) as it is a blunt tool that allows no exemptions, even through WAF rules. Removing this protection leaves me exposed to a Pandora's box of vulnerabilities, so I will do health checks manually instead (I always do them anyways).
 
 ## Script injection
 When writing GitHub Actions, I naively interpolated externally-supplied variables into scripts. I later closed this vulnerability by passing them through intermediate environment variables so that they are treated as [literal strings](https://docs.github.com/en/actions/concepts/security/script-injections) instead of executable code.
