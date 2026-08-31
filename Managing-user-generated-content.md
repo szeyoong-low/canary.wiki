@@ -8,6 +8,8 @@
 erDiagram
     User {
         UUIDv7 user_id PK
+        string auth0_subject
+        string display_name
         timestamptz created_at
         timestamptz deleted_at "?"
     }
@@ -43,8 +45,9 @@ erDiagram
     }
 
     "Content container" {
-        UUIDv7 report_id PK,FK
-        bigint position PK
+        bigint container_id PK
+        UUIDv7 report_id FK
+        bigint position
         bigint chart_id FK
         bigint prose_id FK
         bigint dataset_id FK
@@ -70,9 +73,9 @@ erDiagram
         timestamptz deleted_at "?"
     }
 
-    "Blob store" ||--o{ "Content container" : "has chart"
-    "Text store" ||--o{ "Content container" : "has prose"
-    "Blob store" ||--o{ "Content container" : "has dataset"
+    "Blob store" ||--|{ "Content container" : "has chart"
+    "Text store" ||--|{ "Content container" : "has prose"
+    "Blob store" ||--|{ "Content container" : "has dataset"
 
     "Content container" }o--|| Report : contains
     User ||--|{ "Platform role" : "was granted"
@@ -84,13 +87,10 @@ erDiagram
 Notes:
 - Cardinality constraints are stated in the "look-across" convention (not the "look-here" convention taught at Imperial)
 
-- Position in the primary key of `Content container` makes reordering painful. Inserting between two blocks rewrites every subsequent row, and I'll need to fight the unique constraint unless it is deferrable.
->>> Question: what is the easiest way for now?
-
 ### Guiding design principles and business logic
 - If an app is the Solar System, the database is no doubt the Sun. Actions that users can take on the frontend almost always correspond to CRUD operations. The backend must support these operations and use the data contained within them to make decisions. It follows that making schema changes is tantamount to rebuilding the app (which I did at my internship). The fewer assumptions made about the schema, the more flexible it is to support feature changes without schema changes.
 
-- Database disk space is [expensive](https://aws.amazon.com/rds/postgresql/pricing/?pg=pr&loc=3) (don't forget second-order costs like backups). It should be reserved for data that needs to be queried efficiently and frequently. Data that do not meet this bar should probably be relegated to [logs](https://github.com/szeyoong-low/canary/wiki/Observability-and-performance-monitoring) or object stores. However, in my case, I found that the datasets and chart configs (which embed datasets) I send to clients are seldom more than 100 KiB in size. Object stores charge for each I/O request and penalise small objects in some cases (S3 Standard-IA has a [128 KB minimum billable object size plus a 30-day minimum duration](https://aws.amazon.com/s3/pricing/)). RDS imposes a 20 GiB minimum storage capacity, so I pay $2.66 as a fixed cost that I might as well utilise. Database storage also avoids a network round trip for each content block. A nice side effect is that I can create a container row and its blocks atomically. JSON/JSONB will bloat the database.
+- Database disk space is [expensive](https://aws.amazon.com/rds/postgresql/pricing/?pg=pr&loc=3) (don't forget second-order costs like backups). It should be reserved for data that needs to be queried efficiently and frequently. Data that do not meet this bar should probably be relegated to [logs](https://github.com/szeyoong-low/canary/wiki/Observability-and-performance-monitoring) or object stores. However, in my case, I found that the datasets and chart configs (which embed datasets) I send to clients are seldom more than 100 KiB in size. Object stores charge for each I/O request and penalise small objects in some cases (S3 Standard-IA has a [128 KB minimum billable object size plus a 30-day minimum duration](https://aws.amazon.com/s3/pricing/)). RDS imposes a 20 GiB minimum storage capacity, so I pay $2.66 as a fixed cost that I might as well utilise. Database storage also avoids a network round trip for each content block. A nice side effect is that I can create a container row and its blocks atomically. I will use [JSONB over JSON](https://www.postgresql.org/docs/current/datatype-json.html) as it is a small write cost amortised over many reads.
 
 - The history of privilege changes (including platform role, report role, report visibility), which should be stored as an immutable ledger in the database, not logs. Admins will regularly want to query them.
 
@@ -100,11 +100,18 @@ Notes:
     - Note that every single query now needs `WHERE deleted_at IS NULL` and forgetting it once is a data leak. I will mitigate it by using an [SQL `VIEW`](https://medium.com/learning-sql/from-a-to-sql-a-comprehensive-overview-of-views-dbcc97548080)
     - Unique constraints also need to become partial indexes (`WHERE deleted_at IS NULL`) or a soft deleted row blocks reuse.
 
-- [Content containers](https://github.com/szeyoong-low/canary/wiki/Organise-content-into-reports) are mounted at specific positions in a report (they are essentially weak entities, though not enforced at schema-level for the previously discussed reasons). They hold non-nullable pointers to their constituent blocks, who can be modified individually and independently. (Non-nullability gives us a single source of truth on soft/hard deletions.) Note that a container contains exactly one chart, one prose, and one dataset, all of which move as a unit.
+- [Content containers](https://github.com/szeyoong-low/canary/wiki/Organise-content-into-reports) are mounted at specific positions in a report.
+    - They hold non-nullable pointers to their constituent blocks, who can be modified individually and independently. (Non-nullability gives us a single source of truth on soft/hard deletions.) Note that a container contains exactly one chart, one prose, and one dataset, all of which move as a unit.
 
-- Content blocks (the constituents of content containers) are not reusable. They are mutable, but if they are to be reused in a different container, a deep copy will be made.
+    - Content blocks (the constituents of content containers) are not reusable. They are mutable, but if they are to be reused in a different container, a deep copy will be made.
 
-- If you own a report, you own all the content containers within.
+    - If you own a report, you own all the content containers within.
+
+- Content containers are weak entities, but having position in the primary key makes reordering painful as inserting between two blocks rewrites every subsequent row. I'll need to fight the unique constraint unless it made deferrable.
+
+    - I will give containers a surrogate primary key, but maintain the unique constraint on what would have been the keys of the weak entity, I need to allow it to be `DEFERRABLE INITIALLY DEFERRED` so mid-transaction duplicates are tolerated. The cost is that it cannot back a foreign key and is not usable as an index for planning. The former is not a concern for now, but the latter may make queries inefficient.
+
+    - I decided to reorder by rewriting the whole list in one transaction. Realistically, a report should have no more than 100 containers, which makes this a fast operation. Fractional indexing is an overkill that only pays off when lists are large and there ae many concurrent reorderers, and require the overhead of a rebalancing routine (migrating later is just a type widening). It is also natural for the frontend to make call a `PUT` with with an array of container IDs.
 
 - IDs visible to user are held as UUIDv7 as sequential IDs leak how many reports exist and invite enumeration.
 
@@ -165,27 +172,37 @@ In any case, every database write command should be logged by the backend.
 ### Seed database instances
 Automation is key. When I built [my project with a Strapi backend](https://github.com/szeyoong-low/diner2050), I had to seed the database by hand. Ridiculous! Now that I fully control the database, I will never allow this abomination.
 
-### Concurrency
-Optimistic locking on `content_last_modified_at` over last write wins.
->>> Question: which is better?
+### Optimistic locking to guard concurrent edits
+[Optimistic locking](https://www.ibm.com/docs/en/db2/12.1.x?topic=overview-optimistic-locking) over "last write wins", as the latter is silent data loss for the loser. For the UX, I can just prompt the user to reload before retrying.
+
+Optimistic locking assumes conflicts are rare and thus does not require writers to acquire a lock. It only rejects writes if the read data changed in the meantime. Postgres exposes a hidden `xmin` system column on every row that changes on each update. `SELECT xmin, * FROM ...` then `WHERE xmin = ?` gives me optimistic locking with no migration. I'd happily take this though it's Postgres-specific and is only 32-bit (not expecting an insane volume of concurrent changes to a particular container).
 
 ## Authentication and Authorisation
-### _ as auth provider
->>> Question: need help deciding
 
-### Cognito
-[Cognito](https://aws.amazon.com/cognito/), AWS's native fully-managed service, has two issues:
+### Managed over self-hosted auth
+[BetterAuth] allows me to self-host auth conveniently, but the catch is that it's a TypeScript library (why?!). There are no good equivalents for Python and I'd rather not hand-roll it as auth is a massive security surface that is largely a solved problem.
+
+### Alternative considered: Cognito
+AWS's [Cognito](https://aws.amazon.com/cognito/) has two issues:
 
 - Auth provider lock-in is quite inevitable, but this is especially the case with Cognito. Cognito doesn't allow [exporting password hashes](https://www.propelauth.com/post/checklist-for-auth-migrations#do-you-have-user-ids-in-your-database-already-would-you-prefer-to-keep-those-ids-or-potentially-change-them), so all users will need to change their passwords. Nonetheless, the coupling will be less severe than if I used platform-level plug-and-play integrations like [Neon-BetterAuth](https://neon.com/docs/neon-auth/overview) or [Supabase Auth](https://supabase.com/auth).
 
-- Cognito has a [very bad rep](https://www.reddit.com/r/aws/comments/znudmn/what_do_you_use_for_auth_is_cognito_any_good/). The stuff that concerns me is weird gotchas that need Lambda workarounds.  
+- Cognito has a [very bad rep](https://www.reddit.com/r/aws/comments/znudmn/what_do_you_use_for_auth_is_cognito_any_good/). However, most of these concern enterprise-grade features like hosted-UI customisation, SAML/enterprise federation quirks, and custom auth flows requiring Lambda triggers.
 
-### Alternative considered: Identity-as-a-Service providers
-- [Auth0](https://registry.terraform.io/providers/auth0/auth0/latest/docs) can be managed through [Terraform](https://registry.terraform.io/providers/auth0/auth0/latest/docs), but I didn't enjoy its rigidity when using it in [my last project](https://github.com/szeyoong-low/diner2050).
-- [Clerk](https://clerk.com/) is a click-ops galore
-- [BetterAuth] allows me to "bring my own database", but my database lives in a private subnet.
+The auth flow is also no different than using any other managed provider as there's no VPC endpoint for Cognito user pools.
 
-The saving grace for Cognito is that it is [free](https://aws.amazon.com/cognito/pricing/), can be managed without click-ops through [Terraform](https://registry.terraform.io/providers/hashicorp/aws/latest/docs/resources/cognito_identity_provider), and allows me to use my private database.
+The saving grace for Cognito is that it is [free](https://aws.amazon.com/cognito/pricing/), can be managed without click-ops through [Terraform](https://registry.terraform.io/providers/hashicorp/aws/latest/docs/resources/cognito_identity_provider), and is fully managed.
+
+### Auth0 for authentication
+Guess who else is [free](https://auth0.com/pricing), [manageable through Terraform](https://registry.terraform.io/providers/auth0/auth0/latest/docs), and is fully managed?
+
+Okta's Auth0! It also allows me to use my own domain for Auth and customise the login page.
+
+### Lock-in mitigation
+Accepting a managed provider means that they own the user table and I only get their user IDs.
+
+- Provision the local User row just-in-time on the first authenticated request. Don't wire triggers that write into your database.
+- I will store the Auth0 subject as a separate unique, immutable column, and use my `user_id` for all authorisation.
 
 ### Authentication: JSON web tokens
 Validate in FastAPI middleware (~30 lines with PyJWT + a cached JWKS fetch). Will cross the bridge when I come to it.
