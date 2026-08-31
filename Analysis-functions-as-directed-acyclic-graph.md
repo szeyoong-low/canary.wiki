@@ -125,5 +125,3 @@ For example, whether ratio pertains to a single entitiy or all entities depends 
 - The existing REST endpoints can be preserved, but they now pass all arguments as a JSON body using POST
 
 - By implementing base metrics as analysis functions with `analysis=""`, we no longer need to weed them out. They must be named explicitly with a `BaseMetric` so that dependency referencing is strictly based on column names.
-
-> TODO: manual memoisation: resolving kinds

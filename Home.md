@@ -9,7 +9,10 @@
 - [Edge delivery of static content](https://github.com/szeyoong-low/canary/wiki/Edge-delivery-of-static-content)
 - [Containerised backend server](https://github.com/szeyoong-low/canary/wiki/Containerised-backend-server)
 - [Proactive cost management](https://github.com/szeyoong-low/canary/wiki/Proactive-cost-management)
+
+### Performance optimisation
 - [Observability and performance monitoring](https://github.com/szeyoong-low/canary/wiki/Observability-and-performance-monitoring)
+- [Caching optimisations](https://github.com/szeyoong-low/canary/wiki/Caching-optimisations)
 
 ### Security
 - [Defending against common vulnerabilities](https://github.com/szeyoong-low/canary/wiki/Defending-against-common-vulnerabilities)
@@ -18,7 +21,7 @@
 - [FastAPI as backend framework](https://github.com/szeyoong-low/canary/wiki/FastAPI-as-backend-framework)
 - [uv for Python dependency management](https://github.com/szeyoong-low/canary/wiki/uv-for-Python-dependency-management)
 
-### Database, object stores, identity and access management, in-memory caching
+### Database and storage
 - [Maintaining state across requests and sessions](https://github.com/szeyoong-low/canary/wiki/Maintaining-state-across-requests-and-sessions)
 
 ### Data engineering

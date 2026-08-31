@@ -131,9 +131,3 @@ Gateway VPC endpoint - costs money
 - Non-authenticated users can see sample charts on the landing page
 - Sidebar and personal homepage show reports
 - Retries (recoverable), prompt refinements (non-recoverable), error messages
-
-## In-memory caching - ElastiCache Redis
-Use cases:
-- Data fetches from external APIs
-- Egress from object stores
-- User prompt sessions (this is a little awkward, as it's not exactly a chat. Summaries over SSE are postponed, so every LLM call is just a tool call. Doesn't read well. Not sure whether to send a dataset - huge, risk of hallucination, loss of structure, or image - questionable accuracy)

@@ -76,7 +76,7 @@ For reasoning and summarisation later, I will probably go with [Nvidia's Nemotro
 ## Revisit if
 - When the agent pipeline is up and running, I will explore self-hosted inference and other managed providers. I will also experiment with different models.
 - Current models do not perform well on nested structured output is needed after [Analysis functions are specified as directed acyclic graphs](https://github.com/szeyoong-low/canary/wiki/Analysis-functions-as-directed-acyclic-graph)
-- [Prompt caching](https://github.com/szeyoong-low/canary/wiki/Optimisation-for-KV-cache) is not delivering savings on input tokens
+- [Prompt caching](https://github.com/szeyoong-low/canary/wiki/Caching-optimisations) is not delivering savings on input tokens
 - Prompt injection is a serious security concern. This is mitigated by the fact that the tools are a limited set that do not effect anything risky and their inputs are validated with Pydantic.
 
 ## Trade-offs accepted
