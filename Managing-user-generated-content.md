@@ -8,112 +8,99 @@
 erDiagram
     User {
         UUIDv7 user_id PK
-        enum platform_role
         timestamptz created_at
         timestamptz deleted_at "?"
     }
 
+    "Platform role" {
+        UUIDv7 granted_to_user_id PK,FK
+        UUIDv7 set_by_user_id FK
+        enum role
+        timestamptz set_at PK
+    }
+
     Report {
         UUIDv7 report_id PK
-        boolean public
         string title
         timestamptz created_at
         timestamptz content_last_modified_at
         timestamptz deleted_at "?"
     }
 
-    "Report role" {
-        UUIDv7 user_id PK,FK
+    "Report visibility" {
         UUIDv7 report_id PK,FK
+        UUIDv7 set_by_user_id FK
+        boolean public
+        timestamptz set_at PK
+    }
+
+    "Report role" {
+        UUIDv7 report_id PK,FK
+        UUIDv7 granted_to_user_id PK,FK
+        UUIDv7 set_by_user_id FK
         enum role
+        timestamptz set_at PK
     }
 
     "Content container" {
         UUIDv7 report_id PK,FK
-        integer position PK
-        integer chart_id FK
-        integer prose_id FK
-        integer dataset_id FK
+        bigint position PK
+        bigint chart_id FK
+        bigint prose_id FK
+        bigint dataset_id FK
         timestamptz created_at
         timestamptz deleted_at "?"
     }
 
-    Chart {
-        integer chart_id PK
-        string stored_in
-        string storage_ref
-        integer size_bytes
-        timestamptz created_at
-        timestamptz content_last_modified_at
-        timestamptz deleted_at "?"
-    }
-
-    Prose {
-        integer prose_id PK
-        string stored_in
-        string storage_ref
-        integer size_bytes
+    "Text store" {
+        bigint text_id PK
+        string payload
+        bigint size_bytes
         timestamptz created_at
         timestamptz content_last_modified_at
         timestamptz deleted_at "?"
     }
 
-    Dataset {
-        integer dataset_id PK
-        string stored_in
-        string storage_ref
-        integer size_bytes
+    "Blob store" {
+        bigint blob_id PK
+        jsonb payload
+        bigint size_bytes
         timestamptz created_at
         timestamptz content_last_modified_at
         timestamptz deleted_at "?"
     }
 
-    Chart }o--|| "Content container" : comprises
-    Prose }o--|| "Content container" : comprises
-    Dataset }o--|| "Content container" : comprises
+    "Blob store" ||--o{ "Content container" : "has chart"
+    "Text store" ||--o{ "Content container" : "has prose"
+    "Blob store" ||--o{ "Content container" : "has dataset"
 
-    "Content container" ||--o{ Report : contains
-    User }o--|| "Report role" : "was granted"
-    Report }|--|| "Report role" : "is accessed through"
+    "Content container" }o--|| Report : contains
+    User ||--|{ "Platform role" : "was granted"
+    User ||--o{ "Report role" : "was granted"
+    Report ||--|{ "Report role" : "is accessed through"
+    Report ||--|{ "Report visibility" : "was given"
 ```
 
-<!-- - The three block tables are byte-for-byte identical. Chart, Prose, Dataset have the same six columns. Collapse to one Block table with a kind discriminator — that removes the exclusive arc and two tables, and adding a fourth block type later becomes a new enum value instead of a migration plus a new nullable FK plus an updated CHECK. -->
+Notes:
+- Cardinality constraints are stated in the "look-across" convention (not the "look-here" convention taught at Imperial)
 
-<!-- - Does Content container earn its keep? After that collapse it's Report ||--o{ Block, ordered by position. A container only pays for itself if it groups multiple blocks as a unit (a chart + its caption + its source dataset moving together). If that's the intent, state it — it's a good idea. If not, delete the table. -->
-
-<!-- - position in the primary key makes reordering painful. Inserting between two blocks rewrites every subsequent row, and the unique constraint fights you mid-transaction unless it's deferrable. Use a fractional ordering key (LexoRank / fractional indexing) as a plain non-key column. -->
-
-<!-- Say it: one FastAPI dependency resolving (user, report) → role, every route declaring its required role. Otherwise checks scatter across handlers and one gets missed. Postgres RLS is the alternative worth one line of consideration (and probably rejection — it's awkward with a single pooled app user). -->
-
-<!-- - Concurrency: two tabs editing one report. Last-write-wins, or optimistic locking on content_last_modified_at? Cheap to decide now, expensive later. -->
-
-Note: Cardinality constraints are stated in the "look-here" convention (cardinality markets adjacent to an entity indicate how many times it may appear in the relation)
+- Position in the primary key of `Content container` makes reordering painful. Inserting between two blocks rewrites every subsequent row, and I'll need to fight the unique constraint unless it is deferrable.
+>>> Question: what is the easiest way for now?
 
 ### Guiding design principles and business logic
 - If an app is the Solar System, the database is no doubt the Sun. Actions that users can take on the frontend almost always correspond to CRUD operations. The backend must support these operations and use the data contained within them to make decisions. It follows that making schema changes is tantamount to rebuilding the app (which I did at my internship). The fewer assumptions made about the schema, the more flexible it is to support feature changes without schema changes.
 
-- Database disk space is [expensive](https://aws.amazon.com/rds/pricing/) (don't forget second-order costs like backups). It is meant to hold data that needs to be queried efficiently and frequently. Data that do not meet this bar should be relegated to [logs](https://github.com/szeyoong-low/canary/wiki/Observability-and-performance-monitoring) or object stores. A simple heuristic is that the database should capture stock, not flow. The exceptions are `content_last_modified_at` and `size_bytes`, which we frequently display on the frontend.
+- Database disk space is [expensive](https://aws.amazon.com/rds/postgresql/pricing/?pg=pr&loc=3) (don't forget second-order costs like backups). It should be reserved for data that needs to be queried efficiently and frequently. Data that do not meet this bar should probably be relegated to [logs](https://github.com/szeyoong-low/canary/wiki/Observability-and-performance-monitoring) or object stores. However, in my case, I found that the datasets and chart configs (which embed datasets) I send to clients are seldom more than 100 KiB in size. Object stores charge for each I/O request and penalise small objects in some cases (S3 Standard-IA has a [128 KB minimum billable object size plus a 30-day minimum duration](https://aws.amazon.com/s3/pricing/)). RDS imposes a 20 GiB minimum storage capacity, so I pay $2.66 as a fixed cost that I might as well utilise. Database storage also avoids a network round trip for each content block. A nice side effect is that I can create a container row and its blocks atomically. JSON/JSONB will bloat the database.
 
-<!-- 1. "Never queried ⇒ don't put it in the database" conflates queryability with storage. For small blobs the DB is usually the cheaper and faster home. Chart configs and prose are probably a few KB each. In S3 that means:
-- an extra network round trip per block on every report load (a 10-block report = 10 GETs, or one prefix listing plus 10 GETs)
-- per-request billing, and S3 Standard-IA has a 128 KB minimum billable object size plus a 30-day minimum duration — so your line 166 lifecycle policy would likely bill a 3 KB chart config as 128 KB and cost you more, not less
-- no transactional consistency: you cannot atomically create a container row and its blob
-
-Suggested split: datasets → S3 (genuinely large, genuinely opaque), chart config + prose → jsonb/text columns in Postgres. That also kills the stored_in/storage_ref indirection for two of three block types. Your RDS storage cost anxiety is misplaced at MVP scale — 20 GiB minimum is $2.66/month and you will not fill it with JSON. -->
-
-<!-- - Concurrency: two tabs editing one report. Last-write-wins, or optimistic locking on content_last_modified_at? Cheap to decide now, expensive later. -->
+- The history of privilege changes (including platform role, report role, report visibility), which should be stored as an immutable ledger in the database, not logs. Admins will regularly want to query them.
 
 - A strong privilege hierarchy with fine grained permissions should be established and enforced upfront. This is a necessary foundation for any app with real users.
-
-- The history of privilege changes (including platform role, report role, report visibility) should be logged by the application: when, what role, who changed it.
-
-<!-- Actually, we may want to query it -->
 
 - Soft deletion (`deleted_at`) before hard (`DELETE FROM`). This allows recovery within a grace period.
     - Note that every single query now needs `WHERE deleted_at IS NULL` and forgetting it once is a data leak. I will mitigate it by using an [SQL `VIEW`](https://medium.com/learning-sql/from-a-to-sql-a-comprehensive-overview-of-views-dbcc97548080)
     - Unique constraints also need to become partial indexes (`WHERE deleted_at IS NULL`) or a soft deleted row blocks reuse.
 
-- Content containers are mounted at specific positions in a report (they are a weak entity). They hold non-nullable pointers to their constituent blocks, who can be modified individually and independently. (Non-nullability gives us a single source of truth on soft/hard deletion)
+- [Content containers](https://github.com/szeyoong-low/canary/wiki/Organise-content-into-reports) are mounted at specific positions in a report (they are essentially weak entities, though not enforced at schema-level for the previously discussed reasons). They hold non-nullable pointers to their constituent blocks, who can be modified individually and independently. (Non-nullability gives us a single source of truth on soft/hard deletions.) Note that a container contains exactly one chart, one prose, and one dataset, all of which move as a unit.
 
 - Content blocks (the constituents of content containers) are not reusable. They are mutable, but if they are to be reused in a different container, a deep copy will be made.
 
@@ -147,7 +134,7 @@ Surprisingly, it doesn't save me a lot to run a container! [Fargate](https://aws
 In the early stages of my project, I would prefer to have a full-dress rehearsal with RDS before deployment to avoid surprises with RDS-specific features in production.
 
 ### Alternative considered: Neon and Supabase
-I've laid out my reasons in [Manage AWS and Cloudflare with Terraform](https://github.com/szeyoong-low/canary/wiki/Manage-AWS-and-Cloudflare-with-Terraform)
+I've laid out my reasons in [Manage AWS and Cloudflare with Terraform](https://github.com/szeyoong-low/canary/wiki/Manage-AWS-and-Cloudflare-with-Terraform). Moreover, they just don't offer first-class support for infrastucture-as-code: Neon "endorses" a [one-man community provider](https://registry.terraform.io/providers/kislerdm/neon/latest/docs/resources/database) (I can't tell whether it is comprehensive), while the Supabase provider is just for [functions-as-a-service](https://registry.terraform.io/providers/supabase/supabase/latest/docs). There's no way I'm going back to console click-ops.
 
 ### No need for connection proxying
 Given the volume of traffic I'm expecting, [connection pool exhaustion](https://howtech.substack.com/p/connection-pool-exhaustion-the-silent) is not a serious concern. Paying for the insanely expensive [RDS proxy](https://aws.amazon.com/rds/proxy/pricing/) is wholely unnecessary.
@@ -178,37 +165,44 @@ In any case, every database write command should be logged by the backend.
 ### Seed database instances
 Automation is key. When I built [my project with a Strapi backend](https://github.com/szeyoong-low/diner2050), I had to seed the database by hand. Ridiculous! Now that I fully control the database, I will never allow this abomination.
 
+### Concurrency
+Optimistic locking on `content_last_modified_at` over last write wins.
+>>> Question: which is better?
+
 ## Authentication and Authorisation
-### Cognito as auth provider
-I considered using [Cognito](https://aws.amazon.com/cognito/), AWS's native fully-managed service, but there are two issues:
+### _ as auth provider
+>>> Question: need help deciding
 
-- Auth provider lock-in is quite inevitable, but this is [especially the case with Cognito](https://www.propelauth.com/post/checklist-for-auth-migrations#do-you-have-user-ids-in-your-database-already-would-you-prefer-to-keep-those-ids-or-potentially-change-them). Cognito doesn't allow exporting of password hashes, so all users will need to change their passwords. Nonetheless, the coupling will be less severe than if I used platform-level plug-and-play integrations like [Neon Auth](https://neon.com/docs/neon-auth/overview) or [Supabase Auth](https://supabase.com/auth).
+### Cognito
+[Cognito](https://aws.amazon.com/cognito/), AWS's native fully-managed service, has two issues:
 
-- Cognito has a very bad rep: 
-[Manage AWS and Cloudflare with Terraform](https://github.com/szeyoong-low/canary/wiki/Manage-AWS-and-Cloudflare-with-Terraform)
+- Auth provider lock-in is quite inevitable, but this is especially the case with Cognito. Cognito doesn't allow [exporting password hashes](https://www.propelauth.com/post/checklist-for-auth-migrations#do-you-have-user-ids-in-your-database-already-would-you-prefer-to-keep-those-ids-or-potentially-change-them), so all users will need to change their passwords. Nonetheless, the coupling will be less severe than if I used platform-level plug-and-play integrations like [Neon-BetterAuth](https://neon.com/docs/neon-auth/overview) or [Supabase Auth](https://supabase.com/auth).
 
-### JSON web tokens
+- Cognito has a [very bad rep](https://www.reddit.com/r/aws/comments/znudmn/what_do_you_use_for_auth_is_cognito_any_good/). The stuff that concerns me is weird gotchas that need Lambda workarounds.  
+
+### Alternative considered: Identity-as-a-Service providers
+- [Auth0](https://registry.terraform.io/providers/auth0/auth0/latest/docs) can be managed through [Terraform](https://registry.terraform.io/providers/auth0/auth0/latest/docs), but I didn't enjoy its rigidity when using it in [my last project](https://github.com/szeyoong-low/diner2050).
+- [Clerk](https://clerk.com/) is a click-ops galore
+- [BetterAuth] allows me to "bring my own database", but my database lives in a private subnet.
+
+The saving grace for Cognito is that it is [free](https://aws.amazon.com/cognito/pricing/), can be managed without click-ops through [Terraform](https://registry.terraform.io/providers/hashicorp/aws/latest/docs/resources/cognito_identity_provider), and allows me to use my private database.
+
+### Authentication: JSON web tokens
 Validate in FastAPI middleware (~30 lines with PyJWT + a cached JWKS fetch). Will cross the bridge when I come to it.
 
-## Object stores for user-generated content
-Since we never query user-generated chart configs, JSON/JSONB is an overkill that bloats the database.
+### Authorisation
+FastAPI dependency resolving the role from the user and report, and every route declares its required role.
 
+<!-- ## Object stores for user-generated content
 While Cloudflare's R2 offers [more competitive pricing](https://github.com/szeyoong-low/canary/wiki/Edge-delivery-of-static-content), I will go with S3 for tighter integration with my AWS-hosted backend (e.g. Gateway Endpoints). There are no [egress fees](https://aws.amazon.com/s3/pricing/) as the destination is an AWS resource in the same region (though there are [VPC egress fees](https://github.com/szeyoong-low/canary/wiki/Proactive-cost-management)).
 
 S3 is a [regional resource](https://docs.aws.amazon.com/whitepapers/latest/aws-fault-isolation-boundaries/regional-services.html), so it is external to my VPC. I will access it through a [Gateway Endpoint](https://docs.aws.amazon.com/vpc/latest/privatelink/gateway-endpoints.html), which is free, [unlike an Interface Endpoint](https://docs.aws.amazon.com/AmazonS3/latest/userguide/privatelink-interface-endpoints.html#types-of-vpc-endpoints-for-s3). It allows access to in-region resources through AWS's network without going through an Internet or NAT Gateway, though it still uses the S3 instance's public IP address.
 
-Of course, S3 instances should block all public access and have a bucket policy scoped to my backend, which should be a proxy for every 
-
-<!-- But if the browser fetches chart JSON via a presigned URL, that's internet egress and you pay. Which brings up a gap: how does the frontend actually get an S3 object? Presigned GET after an authz check, or proxy through FastAPI? That decision belongs in this doc and changes the cost model. -->
+Of course, S3 instances should block all public access and have a bucket policy scoped to my backend. For now, I'll make the backend the proxy for accessing user-generated content, but in the future I will consider using [presigned URLs](https://docs.aws.amazon.com/AmazonS3/latest/userguide/ShareObjectPreSignedURL.html) (note that this is internet egress).
 
 The Python backend will use the AWS SDK to connect to [databases](https://docs.aws.amazon.com/boto3/latest/reference/services/rds.html) and [object stores](https://docs.aws.amazon.com/boto3/latest/reference/services/s3.html).
 
-As for lifecycle management, I will use [Standard](https://aws.amazon.com/s3/pricing/) for now (Intelligent Tiering costs money!). Later on, I will define a lifecycle policy that moves assets in private reports to Infrequent Access after 30 days.
-
-## Differentiated user experience (later)
-- Non-authenticated users can see sample charts on the landing page
-- Sidebar and personal homepage show reports
-- Retries (recoverable), prompt refinements (non-recoverable), error messages
+As for lifecycle management, I will use [Standard](https://aws.amazon.com/s3/pricing/). Intelligent Tiering costs money, and Infrequent Access has a minimum storage period of 30 days. -->
 
 ## References
 - [Why should you choose Postgres as your first Database?](https://medium.com/@destrex271/why-should-you-choose-postgres-as-your-first-database-17ece86988ab) (p.s. this guy is a gem on today's Internet: thoughtful sharings that are human-written for sure)

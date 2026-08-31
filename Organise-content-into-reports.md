@@ -33,3 +33,4 @@ In the beginning, this "hash" can be just a hardcoded value, e.g. `demo-1`. When
 - `/reports` showing all of a user's reports
 - `/guide` explaining how to use the app and what charts can be generated
 - `/` should be a landing page for unauthenticated users (showing sample charts) and a personal home page for authenticated users (charts and reports)
+- Sidebar should show list of reports
