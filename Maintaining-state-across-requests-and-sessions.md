@@ -14,9 +14,9 @@ erDiagram
         datetime deleted_at "?"
     }
 
-    "User role" {
+    "Platform role" {
         integer user_id PK,FK
-        string user_role
+        string platform_role
         datetime set_at PK
     }
 
@@ -31,12 +31,15 @@ erDiagram
     "Report role" {
         integer user_id PK,FK
         integer report_id PK,FK
-        string report_role
+        string role
         datetime set_at PK
     }
 
     "Report visibility" {
-
+        integer report_id PK,FK
+        string visibility
+        datetime set_at PK
+        integer set_by FK
     }
 
     "Block mount" {
@@ -81,22 +84,29 @@ erDiagram
         datetime deleted_at "?"
     }
 
+    User }|--|| "Platform role" : "was granted"
+
     Dataset }o--|| "Content block" : comprises
     Chart }o--|| "Content block" : comprises
     Prose }o--|| "Content block" : comprises
 
     "Content block" }o--|| "Block mount" : has
     "Block mount" ||--o{ Report : contains
-    User }o--|| "Report role" : has
+    User }o--|| "Report role" : "was granted"
     Report }|--|| "Report role" : "is accessed through"
-
-    User }|--|| "User role" : has
+    Report }|--|| "Report visibility" : "was given"
 ```
+
+Content block nullable
 
 ### Guiding principles
 - If an app is the Solar System, the database is no doubt the Sun. Actions that users can take correspond CRUD operations. The backend must support those operations and use the data contained within to make decisions. It follows that it is making schema changes is tantamount to rebuilding the app (I experienced this myself at work). The fewer assumptions made, the more flexible the database is to support feature changes without schema changes.
 
 - Database disk space is [expensive](https://aws.amazon.com/rds/pricing/) (don't forget second-order costs like backups). It is meant to hold data that needs to be queried efficiently and frequently. Data that that do not meet this bar should be relegated to [logs](https://github.com/szeyoong-low/canary/wiki/Observability-and-performance-monitoring) and object stores.
+
+- We should not allow dependencies across reports. As such, content blocks
+
+- The history of privilege changes must be tracked in the database, not in logs.
 
 ### PostgreSQL as Database engine
 My professor, the legendary [Peter McBrien](https://www.doc.ic.ac.uk/~pjm/), is a diehard fan of Postgres as it is most faithful to the ANSI SQL standard. Postgres is [incredibly versatile](https://www.youtube.com/watch?v=TdondBmyNXc) and [robust in production](https://www.prisma.io/dataguide/postgresql/benefits-of-postgresql).
