@@ -7,6 +7,8 @@ Use cases:
 - Egress from object stores
 - User prompt sessions (this is a little awkward, as it's not exactly a chat. Summaries over SSE are postponed, so every LLM call is just a tool call. Doesn't read well. Not sure whether to send a dataset - huge, risk of hallucination, loss of structure, or image - questionable accuracy)
 
+If a user asks a follow-up, what's the thread identity, where's the message history, and what happens to a long-running agent run when the HTTP connection drops? That's a different storage shape (append-only, high write volume, TTL-able)
+
 ### Code-level memoisation
 Manual memoisation: resolving kinds
 lrucache

@@ -105,8 +105,6 @@ When writing GitHub Actions, I naively interpolated externally-supplied variable
 
 ## Prompt injection
 
-## SQL injection
-
 ## Future directions
 Security is worth a serious look sometime soon.
 - [Security and code quality](https://docs.github.com/en/code-security)

@@ -4,10 +4,8 @@
 - [Automated infrastructure-as-code DevOps](https://github.com/szeyoong-low/canary/wiki/Automated-infrastructure-as-code-DevOps)
 
 ### Infrastructure & networking
-- [Deploy full stack on AWS with Terraform](https://github.com/szeyoong-low/canary/wiki/Deploy-full-stack-on-AWS-with-Terraform)
+- [Manage AWS and Cloudflare with Terraform](https://github.com/szeyoong-low/canary/wiki/Manage-AWS-and-Cloudflare-with-Terraform)
 - [Setting up a virtual private cloud](https://github.com/szeyoong-low/canary/wiki/Setting-up-a-virtual-private-cloud)
-- [Edge delivery of static content](https://github.com/szeyoong-low/canary/wiki/Edge-delivery-of-static-content)
-- [Containerised backend server](https://github.com/szeyoong-low/canary/wiki/Containerised-backend-server)
 - [Proactive cost management](https://github.com/szeyoong-low/canary/wiki/Proactive-cost-management)
 
 ### Performance optimisation
@@ -20,9 +18,10 @@
 ### Backend
 - [FastAPI as backend framework](https://github.com/szeyoong-low/canary/wiki/FastAPI-as-backend-framework)
 - [uv for Python dependency management](https://github.com/szeyoong-low/canary/wiki/uv-for-Python-dependency-management)
+- [Containerised backend server](https://github.com/szeyoong-low/canary/wiki/Containerised-backend-server)
 
-### Database and storage
-- [Maintaining state across requests and sessions](https://github.com/szeyoong-low/canary/wiki/Maintaining-state-across-requests-and-sessions)
+### Database, storage, identity and access management
+- [Managing user generated content](https://github.com/szeyoong-low/canary/wiki/Managing-user-generated-content)
 
 ### Data engineering
 - [Polars for data processing](https://github.com/szeyoong-low/canary/wiki/Polars-for-data-processing)
@@ -39,8 +38,9 @@
 
 ### Product & design
 - [Problem statement](https://github.com/szeyoong-low/canary/wiki/Problem-statement)
-- [Organise charts as reports](https://github.com/szeyoong-low/canary/wiki/Organise-charts-as-reports)
+- [Organise content into reports](https://github.com/szeyoong-low/canary/wiki/Organise-content-into-reports)
 
 ### Frontend
 - [Single page app](https://github.com/szeyoong-low/canary/wiki/Single-page-app)
 - [Routes and components handle different fetches](https://github.com/szeyoong-low/canary/wiki/Routes-and-components-handle-different-fetches)
+- [Edge delivery of static content](https://github.com/szeyoong-low/canary/wiki/Edge-delivery-of-static-content)

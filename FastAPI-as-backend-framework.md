@@ -9,7 +9,7 @@ It also needs to stream tokens to the insight panel in real time via SSE.
 ## Reasoning
 My biggest regret with my [last project](https://github.com/szeyoong-low/diner2050) is that I barely understood how the backend worked. It was a Strapi black box that I uploaded content to via their GUI console and retrieved via API requests. It took me some time to realise that it is just a wrapper for database CRUD operations.
 
-Python is the right language for this project because the data science ecosystem (e.g. pandas, polars) and major AI agent frameworks (e.g. LangGraph) are Python-first (though the [latter is not necessary](https://github.com/szeyoong-low/canary/wiki/Deploy-full-stack-on-AWS-with-Terraform)).
+Python is the right language for this project because the data science ecosystem (e.g. pandas, polars) and major AI agent frameworks (e.g. LangGraph) are Python-first (though the [latter is not necessary](https://github.com/szeyoong-low/canary/wiki/Manage-AWS-and-Cloudflare-with-Terraform)).
 
 Django carries templating, a form system, and an ORM, none of which are used in an API-only backend.
 

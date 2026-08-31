@@ -47,7 +47,7 @@ I am absolutely fed up with these guys. No more next time.
 
 - When I was learning Next.js, a [tutorial](https://www.youtube.com/watch?v=L5CsIkO5xv4&t=10209s) recommended [StackAuth](https://news.ycombinator.com/item?id=41092942). In the few months since the video was published, StackAuth was no more.
 
-I'd considered using Upstash for caching, Clerk/Auth.js/BetterAuth for IAM, and Supabase/Neon for the database. I've had good experiences with some of them, but my experiences suggest that relying on flashy convenience merchants for reliability is just not sustainable.
+I'd considered using Upstash for caching, Clerk/Auth.js/BetterAuth for IAM, and Supabase/Neon for the database. I've had good experiences with some of them, but my experiences suggest that relying on flashy convenience merchants for reliability is just not sustainable. Not if you're building large-scale business-critical software that need SLA-level guarantees.
 
 ### Dexterity with technologies
 In [Food-4BigTots](https://github.com/szeyoong-low/Food-4BigTots), my biggest regret besides the crappy tech stack is my embarassing deployment setup. I thought hosting is just a simple last leg of a project. This cannot be further from the truth. It's why there are so many DevOps/platform/infrastructure/cloud engineers around. I ended up with little separation between the front and back end and a local sqlite database, and I chose the escape hatch of PythonAnywhere. This is a glorified localhost - a server I rented to dump my code into. It ended up becoming a nightmare to maintain and I never shipped features after launch.
@@ -67,6 +67,9 @@ To achieve the third, I need to reclaim my control over infrastructure and manag
 
 ### Control over network security
 With all services housed within a [Virtual Private Cloud](https://github.com/szeyoong-low/canary/wiki/Setting-up-a-virtual-private-cloud), sensitive resources like storage and databases no longer need to be exposed to the internet.
+
+### Trade-off: Cost and convenience
+I'm writing this after enduring the pain of migrating my frontend and backend. Yes, I'll be paying some $30 a month and spending more time managing infrastructure than shipping features, but I have no regrets. Everyone pays for experiences: a nice meal, a holiday, a theatre ticket. I paid for the privilege of using the same infrastructure that the biggest companies building the most important products out there use.
 
 ## Migration to AWS
 When I started using AWS at my internship, I was surprised by how comprehensive AWS's solutions are. There is a service for every need I have, and I can depend on enterprise-grade reliability instead of some hotshot PaaS provider that "moves fast and breaks things".
