@@ -21,7 +21,8 @@
 - [Containerised backend server](https://github.com/szeyoong-low/canary/wiki/Containerised-backend-server)
 
 ### Database, storage, identity and access management
-- [Managing user generated content](https://github.com/szeyoong-low/canary/wiki/Managing-user-generated-content)
+- [Managing user generated content (part 1)](https://github.com/szeyoong-low/canary/wiki/Managing-user-generated-content-(part-1))
+- [Managing user generated content (part 2)](https://github.com/szeyoong-low/canary/wiki/Managing-user-generated-content-(part-2))
 
 ### Data engineering
 - [Polars for data processing](https://github.com/szeyoong-low/canary/wiki/Polars-for-data-processing)

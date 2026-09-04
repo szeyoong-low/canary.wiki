@@ -2,7 +2,9 @@
 - My app is currently completely stateless. It is no more than a wrapper for piped cURLs
 - My vision is to provide a [report-like experience](https://github.com/szeyoong-low/canary/wiki/Organise-content-into-reports) for users. This requires implementing [authentication and authorisation](https://github.com/szeyoong-low/canary/issues/7).
 
-## Database for metadata
+This article is focused on the database. Read [part 2](https://github.com/szeyoong-low/canary/wiki/Managing-user-generated-content-(part-2)) for details on the authentication and authorisation processes.
+
+## Database for metadata and user-generated content
 ### ER diagram
 ```mermaid
 erDiagram
@@ -118,6 +120,8 @@ Notes:
 ### PostgreSQL as database engine
 My lecturer, the amazing [Peter McBrien](https://www.doc.ic.ac.uk/~pjm/), is a diehard fan of Postgres as it is most faithful to the ANSI SQL standard. Postgres is [incredibly versatile](https://www.youtube.com/watch?v=TdondBmyNXc) and [robust in production](https://www.prisma.io/dataguide/postgresql/benefits-of-postgresql).
 
+- [Why should you choose Postgres as your first Database?](https://medium.com/@destrex271/why-should-you-choose-postgres-as-your-first-database-17ece86988ab) (p.s. this guy is a gem on today's Internet: thoughtful sharings that are human-written for sure)
+
 > TODO: Look into alternatives
 
 ### Relational Database Service as database server
@@ -126,10 +130,9 @@ My lecturer, the amazing [Peter McBrien](https://www.doc.ic.ac.uk/~pjm/), is a d
 | Provisioning | On-demand  | Serverless scale-to-zero (fast scaling) |
 | Availability | Single-AZ  | Multi-AZ (3 read instances) |
 | Compute | $0.018/hour provisioned (db.t4g.micro) | $0.14/ACU hour used (billed per-second) |
-| Storage | $0.133 per GB-month, min. 20 GiB (General Purpose SSD (gp2)) | $0.10 per GB-month (standard) |
-| I/O | free | $0.20 per 1 million requests |
-
-No backups for now.
+| Storage | $0.133 per GB-month, min. 20 GiB (General Purpose SSD (gp3)) | $0.10 per GB-month (standard) |
+| I/O | free below 3,000 IOPS and 125 MB/s throughput | $0.20 per 1 million requests |
+| Backups | Free up to 100% of provisioned capacity | Free up to 100% of provisioned capacity |
 
 While Aurora's serverless scale-to-zero is alluring, I'm worried about slow database starts ([usually 15s](https://aws.amazon.com/blogs/database/introducing-scaling-to-0-capacity-with-amazon-aurora-serverless-v2/), can be [up to 30s](https://docs.aws.amazon.com/AmazonRDS/latest/AuroraUserGuide/aurora-serverless-v2-auto-pause.html) if inactive for 1 day) that damage first impressions of my app.
 
@@ -138,7 +141,9 @@ With RDS, I can [stop my database](https://docs.aws.amazon.com/AmazonRDS/latest/
 ### Alternative considered: database container instance
 Surprisingly, it doesn't save me a lot to run a container! [Fargate](https://aws.amazon.com/fargate/pricing/) costs $0.04656/vCPU hour and $0.00511/RAM GB hour to run. Taking the cheapest configuration (.25vCPU/512MiB) gets me roughly $0.014/hour. Since the container runs on serverless infrastructure, it must have a mounted storage volume to provide permanent storage. A [single-AZ Elastic Filesystem deployment costs](https://aws.amazon.com/efs/pricing/) $0.176/GB-Month (Standard) with a minimum billable file size of 128 KiB for storage and $0.03/$0.07/GB for elastic throughput reads/writes.
 
-In the early stages of my project, I would prefer to have a full-dress rehearsal with RDS before deployment to avoid surprises with RDS-specific features in production.
+However, a containerised instance has an advantage of much faster startup and teardown (RDS takes ~10 minutes).
+
+In the early stages of my project, I would prefer to have a full-dress rehearsal with RDS to avoid surprises with RDS-specific features in production. Once this phase of works is over, I will re-table this for deliberation.
 
 ### Alternative considered: Neon and Supabase
 I've laid out my reasons in [Manage AWS and Cloudflare with Terraform](https://github.com/szeyoong-low/canary/wiki/Manage-AWS-and-Cloudflare-with-Terraform). Moreover, they just don't offer first-class support for infrastucture-as-code: Neon "endorses" a [one-man community provider](https://registry.terraform.io/providers/kislerdm/neon/latest/docs/resources/database) (I can't tell whether it is comprehensive), while the Supabase provider is just for [functions-as-a-service](https://registry.terraform.io/providers/supabase/supabase/latest/docs). There's no way I'm going back to console click-ops.
@@ -147,7 +152,26 @@ I've laid out my reasons in [Manage AWS and Cloudflare with Terraform](https://g
 Given the volume of traffic I'm expecting, [connection pool exhaustion](https://howtech.substack.com/p/connection-pool-exhaustion-the-silent) is not a serious concern. Paying for the insanely expensive [RDS proxy](https://aws.amazon.com/rds/proxy/pricing/) is wholely unnecessary.
 
 ### Support CRUD operations through the existing backend
-For now, I will do admin tasks by writing directly to the database, but I will create an admin console later. I will add logging once this is ready.
+Coupling CRUD functionality with the agent is not ideal as it should be able to scale them separately. The CRUD endpoints will be accessed much more frequently than the agent and require a completely different set of dependencies. However, I've decided to take the path of least resistance for now.
+
+#### Alternative considered: A separate container
+To be properly decoupled from the current backend, it needs:
+
+- Its own task definition and service, and use path-based routing to different target groups in the load balancer. This doubles my compute costs as I need to spin up another Fargate instance.
+- Its own security group. The backend's security group may only reach this one, which is the only one that may reach the database. This increases the chance of teething issues (especially opaque access problems with no clear error message).
+- Double work to set up auth middleware. In the early stages of development, this is a hassle.
+
+Nonetheless, the option of spinning out the current backend is always there as the CRUD and agent endpoints are separated into different FastAPI routers.
+
+#### Alternative considered: Lambda functions for each endpoint
+Testing Lambdas locally is not as difficult as I imagined, as the SAM CLI can [spin up a HTTP server](https://docs.aws.amazon.com/serverless-application-model/latest/developerguide/using-sam-cli-local-start-lambda.html). Deployment is quite straightforward if I configure Lambdas in my Terraform module and use my CI/CD pipeline to zip and upload code in my repository (as well as the dependencies as a layer when the lockfile changes). The Lambdas will be organised as endpoints of an API gateway behind the load balancer. This API gateway needs a route table entry so that it can be called from the backend. Lambdas can be [attached to my VPC](https://docs.aws.amazon.com/lambda/latest/dg/configuration-vpc.html#configuration-vpc-attaching) so that they can access the database.
+
+My main concern is the shared authentication middleware. I want to minimise code duplication with the backend supporting the agent and set up DevOps tooling to deploy it separately as a layer shared by all Lambdas. I would rather focus on the user-facing functionality and complexity of the database until I have a working MVP. Once the shape of the auth workflow is clear, I decide on how to cleanly decouple the two halves of my backend.
+
+Note (not relevant, will place in public subnet): A [private API Gateway](https://docs.aws.amazon.com/apigateway/latest/developerguide/apigateway-private-apis.html) costs a lot of money as it requires a PrivateLink Interface Endpoint.
+
+#### Database code with live with the backend
+The backend is responsible for all communications with the database, including running migrations and seed scripts.
 
 ### To ORM, or not to ORM, that is the question
 After considering the [arguments for using an ORM](https://dev.to/hamzaj/raw-sql-or-orms-why-orms-are-a-preferred-choice-3dcl) and my objections discussed below, I came to a middle path approach to use one but write raw queries myself. I will use [SQLAlchemy Core and Alembic](https://medium.com/@evembijo/beginners-guide-to-alembic-and-sqlalchemy-in-python-manage-your-database-like-a-pro-9395b5b5080d) to take advantage of their rich features, including a database client, migration engine, connection pooling, transaction scoping, and result mapping.
@@ -172,43 +196,13 @@ In any case, every database write command should be logged by the backend.
 ### Seed database instances
 Automation is key. When I built [my project with a Strapi backend](https://github.com/szeyoong-low/diner2050), I had to seed the database by hand. Ridiculous! Now that I fully control the database, I will never allow this abomination.
 
+### Admin console
+For now, I will do admin tasks by writing directly to the database, but I will create an admin console later. I will add logging once this is ready.
+
 ### Optimistic locking to guard concurrent edits
 [Optimistic locking](https://www.ibm.com/docs/en/db2/12.1.x?topic=overview-optimistic-locking) over "last write wins", as the latter is silent data loss for the loser. For the UX, I can just prompt the user to reload before retrying.
 
 Optimistic locking assumes conflicts are rare and thus does not require writers to acquire a lock. It only rejects writes if the read data changed in the meantime. Postgres exposes a hidden `xmin` system column on every row that changes on each update. `SELECT xmin, * FROM ...` then `WHERE xmin = ?` gives me optimistic locking with no migration. I'd happily take this though it's Postgres-specific and is only 32-bit (not expecting an insane volume of concurrent changes to a particular container).
-
-## Authentication and Authorisation
-
-### Managed over self-hosted auth
-[BetterAuth] allows me to self-host auth conveniently, but the catch is that it's a TypeScript library (why?!). There are no good equivalents for Python and I'd rather not hand-roll it as auth is a massive security surface that is largely a solved problem.
-
-### Alternative considered: Cognito
-AWS's [Cognito](https://aws.amazon.com/cognito/) has two issues:
-
-- Auth provider lock-in is quite inevitable, but this is especially the case with Cognito. Cognito doesn't allow [exporting password hashes](https://www.propelauth.com/post/checklist-for-auth-migrations#do-you-have-user-ids-in-your-database-already-would-you-prefer-to-keep-those-ids-or-potentially-change-them), so all users will need to change their passwords. Nonetheless, the coupling will be less severe than if I used platform-level plug-and-play integrations like [Neon-BetterAuth](https://neon.com/docs/neon-auth/overview) or [Supabase Auth](https://supabase.com/auth).
-
-- Cognito has a [very bad rep](https://www.reddit.com/r/aws/comments/znudmn/what_do_you_use_for_auth_is_cognito_any_good/). However, most of these concern enterprise-grade features like hosted-UI customisation, SAML/enterprise federation quirks, and custom auth flows requiring Lambda triggers.
-
-The auth flow is also no different than using any other managed provider as there's no VPC endpoint for Cognito user pools.
-
-The saving grace for Cognito is that it is [free](https://aws.amazon.com/cognito/pricing/), can be managed without click-ops through [Terraform](https://registry.terraform.io/providers/hashicorp/aws/latest/docs/resources/cognito_identity_provider), and is fully managed.
-
-### Auth0 for authentication
-Guess who else is [free](https://auth0.com/pricing), [manageable through Terraform](https://registry.terraform.io/providers/auth0/auth0/latest/docs), and is fully managed?
-
-Okta's Auth0! It also allows me to use my own domain for Auth and customise the login page.
-
-### Lock-in mitigation
-Accepting a managed provider means that they own the user table and I only get their user IDs.
-
-- Provision the local User row just-in-time on the first authenticated request. Don't wire triggers that write into your database.
-- I will store the Auth0 subject as a separate unique, immutable column, and use my `user_id` for all authorisation.
-
-### Authentication: JSON web tokens
-Validate in FastAPI middleware (~30 lines with PyJWT + a cached JWKS fetch). Will cross the bridge when I come to it.
-
-### Authorisation
-FastAPI dependency resolving the role from the user and report, and every route declares its required role.
 
 <!-- ## Object stores for user-generated content
 While Cloudflare's R2 offers [more competitive pricing](https://github.com/szeyoong-low/canary/wiki/Edge-delivery-of-static-content), I will go with S3 for tighter integration with my AWS-hosted backend (e.g. Gateway Endpoints). There are no [egress fees](https://aws.amazon.com/s3/pricing/) as the destination is an AWS resource in the same region (though there are [VPC egress fees](https://github.com/szeyoong-low/canary/wiki/Proactive-cost-management)).
@@ -220,6 +214,3 @@ Of course, S3 instances should block all public access and have a bucket policy 
 The Python backend will use the AWS SDK to connect to [databases](https://docs.aws.amazon.com/boto3/latest/reference/services/rds.html) and [object stores](https://docs.aws.amazon.com/boto3/latest/reference/services/s3.html).
 
 As for lifecycle management, I will use [Standard](https://aws.amazon.com/s3/pricing/). Intelligent Tiering costs money, and Infrequent Access has a minimum storage period of 30 days. -->
-
-## References
-- [Why should you choose Postgres as your first Database?](https://medium.com/@destrex271/why-should-you-choose-postgres-as-your-first-database-17ece86988ab) (p.s. this guy is a gem on today's Internet: thoughtful sharings that are human-written for sure)
