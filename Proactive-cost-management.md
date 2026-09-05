@@ -14,6 +14,7 @@
 | AWS | Application Load Balancer | [Fixed cost](https://aws.amazon.com/elasticloadbalancing/pricing/) | $? | [Migrate to Lambda](https://github.com/szeyoong-low/canary/wiki/Containerised-backend-server) |
 | AWS | Secrets Manager | [Var](https://aws.amazon.com/secrets-manager/pricing/) | $? | [All secrets in one JSON, purge development secrets immediately when PR is closed](https://github.com/szeyoong-low/canary/wiki/Defending-against-common-vulnerabilities) |
 | AWS | CloudWatch | [Free tier](https://aws.amazon.com/cloudwatch/pricing/) | $? | ? |
+| AWS | Relational Database Service | [Var](https://aws.amazon.com/rds/postgresql/pricing/?pg=pr&loc=3) | $? | ? |
 | Financial Modelling Prep | API access | [Monthly subscription (Basic)](https://site.financialmodelingprep.com/developer/docs/pricing) | $29 | $19 for an annual plan |
 | Claude | Coding agent | [Monthly subscription (Pro)](https://claude.com/pricing) | $20 | $17 for an annual plan, or switch to [Cursor](https://cursor.com/pricing) (same price montly, $16 monthly) or [OpenCode](https://opencode.ai/) |
 | **Total** | | | **$x** | |

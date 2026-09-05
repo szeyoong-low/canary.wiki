@@ -8,7 +8,7 @@ This article is focused on the database. Read [part 2](https://github.com/szeyoo
 ### ER diagram
 ```mermaid
 erDiagram
-    User {
+    "App user" {
         UUIDv7 user_id PK
         string auth0_subject
         string display_name
@@ -16,11 +16,16 @@ erDiagram
         timestamptz deleted_at "?"
     }
 
-    "Platform role" {
+    "Platform role ledger" {
         UUIDv7 granted_to_user_id PK,FK
         UUIDv7 set_by_user_id FK
-        enum role
+        string role FK
         timestamptz set_at PK
+    }
+
+    "Platform role" {
+        string role PK
+        integer precedence "Initialise sparsely"
     }
 
     Report {
@@ -38,23 +43,32 @@ erDiagram
         timestamptz set_at PK
     }
 
-    "Report role" {
+    "Report role ledger" {
         UUIDv7 report_id PK,FK
         UUIDv7 granted_to_user_id PK,FK
         UUIDv7 set_by_user_id FK
-        enum role
+        string role FK
         timestamptz set_at PK
+    }
+
+    "Report role" {
+        string role PK
+        integer precedence "Initialise sparsely"
     }
 
     "Content container" {
         bigint container_id PK
-        UUIDv7 report_id FK
-        bigint position
         bigint chart_id FK
         bigint prose_id FK
         bigint dataset_id FK
         timestamptz created_at
         timestamptz deleted_at "?"
+    }
+
+    "Content mount" {
+        bigint container_id PK,FK
+        UUIDv7 report_id FK
+        bigint position "?"
     }
 
     "Text store" {
@@ -69,20 +83,25 @@ erDiagram
     "Blob store" {
         bigint blob_id PK
         jsonb payload
+        enum type "chart | dataset"
         bigint size_bytes
         timestamptz created_at
         timestamptz content_last_modified_at
         timestamptz deleted_at "?"
     }
 
-    "Blob store" ||--|{ "Content container" : "has chart"
     "Text store" ||--|{ "Content container" : "has prose"
+    "Blob store" ||--|{ "Content container" : "has chart"
     "Blob store" ||--|{ "Content container" : "has dataset"
 
-    "Content container" }o--|| Report : contains
-    User ||--|{ "Platform role" : "was granted"
-    User ||--o{ "Report role" : "was granted"
-    Report ||--|{ "Report role" : "is accessed through"
+    "Content container" ||--o| "Content mount" : "is mounted at"
+    "Content mount" }o--|| Report : contains
+    "Platform role" }o--|| "Platform role ledger" : "was granted"
+    "App user" ||--|{ "Platform role ledger" : "was granted"
+
+    "App user" ||--o{ "Report role ledger" : "was granted"
+    "Report role" }o--|| "Report role ledger" : "was granted"
+    Report ||--|{ "Report role ledger" : "is accessed through"
     Report ||--|{ "Report visibility" : "was given"
 ```
 
@@ -97,30 +116,43 @@ Notes:
 - The history of privilege changes (including platform role, report role, report visibility), which should be stored as an immutable ledger in the database, not logs. Admins will regularly want to query them.
 
 - A strong privilege hierarchy with fine grained permissions should be established and enforced upfront. This is a necessary foundation for any app with real users.
+    - Need to bootstrap a non-assumable system user to grant permissions to the first admin, and then bootstrap the first admin
+    - Platform roles: Admin, App user, Suspended
+    - Report roles: Owner, Editor, Commenter, Viewer, Revoked
 
 - Soft deletion (`deleted_at`) before hard (`DELETE FROM`). This allows recovery within a grace period.
+
     - Note that every single query now needs `WHERE deleted_at IS NULL` and forgetting it once is a data leak. I will mitigate it by using an [SQL `VIEW`](https://medium.com/learning-sql/from-a-to-sql-a-comprehensive-overview-of-views-dbcc97548080)
+
     - Unique constraints also need to become partial indexes (`WHERE deleted_at IS NULL`) or a soft deleted row blocks reuse.
 
-- [Content containers](https://github.com/szeyoong-low/canary/wiki/Organise-content-into-reports) are mounted at specific positions in a report.
-    - They hold non-nullable pointers to their constituent blocks, who can be modified individually and independently. (Non-nullability gives us a single source of truth on soft/hard deletions.) Note that a container contains exactly one chart, one prose, and one dataset, all of which move as a unit.
+    - For app users specifically, `auth0_subject` should not be reused by different user IDs. When a user's account is restored within the grace period, they should regain their existing data and roles. This has security reasons: a suspended user should return suspended, and audit trails for a single user should only be tied to a single account.
 
-    - Content blocks (the constituents of content containers) are not reusable. They are mutable, but if they are to be reused in a different container, a deep copy will be made.
+- [Content containers](https://github.com/szeyoong-low/canary/wiki/Organise-content-into-reports) hold no more than one chart, prose, and dataset each, all of which move as a unit.
 
-    - If you own a report, you own all the content containers within.
+    - They hold non-nullable pointers to their constituent blocks, which can be modified independently or changed (though I won't support both in the forseeable future). Non-nullability gives us a single source of truth on soft/hard deletions (querying the tables).
 
-- Content containers are weak entities, but having position in the primary key makes reordering painful as inserting between two blocks rewrites every subsequent row. I'll need to fight the unique constraint unless it made deferrable.
+    - They may be mounted at zero or one positions in a report. I think it's more sensible for containers and their constituents content blocks to be non-reusable. If they are to be used in another container or mounted in another position or report (or if an unmounted countainer from someone's personal collection is to be mounted), a deep copy will be made.
 
-    - I will give containers a surrogate primary key, but maintain the unique constraint on what would have been the keys of the weak entity, I need to allow it to be `DEFERRABLE INITIALLY DEFERRED` so mid-transaction duplicates are tolerated. The cost is that it cannot back a foreign key and is not usable as an index for planning. The former is not a concern for now, but the latter may make queries inefficient.
+    - If you own a report, you own all the content containers within (including soft deleted ones). If you want your ownership to survive hard deletion, you must save it to your own collection.
 
-    - I decided to reorder by rewriting the whole list in one transaction. Realistically, a report should have no more than 100 containers, which makes this a fast operation. Fractional indexing is an overkill that only pays off when lists are large and there ae many concurrent reorderers, and require the overhead of a rebalancing routine (migrating later is just a type widening). It is also natural for the frontend to make call a `PUT` with with an array of container IDs.
+    > TODO: Support saving a snapshot or reference to your personal collection.
+
+    - A content mount has the following states:
+
+        | `report_id` | `position` | State |
+        |---|---|---|
+        | Non-null | Non-null | Mounted at a unique position (unique constraint `DEFERRABLE INITIALLY DEFERRED`) |
+        | Non-null | Null (treated as `DISTINCT`) | Unmounted (in report's recycling bin, the container's `deleted_at` must be non-null as it determines retention period. This must be neforced by a trigger later on) |
+
+        - Deferring the unique constraint tolerates mid-transaction duplicates. The cost is that it cannot back a foreign key and is not usable as an index for planning. The former is not a concern for now, but the latter may make queries inefficient.
+
+        - I will reorder by rewriting the whole list in one transaction. Realistically, a report should have no more than 100 containers, which makes this a fast operation. Fractional indexing is an overkill that only pays off when lists are large and there ae many concurrent reorderers, and require the overhead of a rebalancing routine (migrating later is just a type widening). It is also natural for the frontend to make call a `PUT` with with an array of container IDs.
 
 - IDs visible to user are held as UUIDv7 as sequential IDs leak how many reports exist and invite enumeration.
 
 ### PostgreSQL as database engine
 My lecturer, the amazing [Peter McBrien](https://www.doc.ic.ac.uk/~pjm/), is a diehard fan of Postgres as it is most faithful to the ANSI SQL standard. Postgres is [incredibly versatile](https://www.youtube.com/watch?v=TdondBmyNXc) and [robust in production](https://www.prisma.io/dataguide/postgresql/benefits-of-postgresql).
-
-- [Why should you choose Postgres as your first Database?](https://medium.com/@destrex271/why-should-you-choose-postgres-as-your-first-database-17ece86988ab) (p.s. this guy is a gem on today's Internet: thoughtful sharings that are human-written for sure)
 
 > TODO: Look into alternatives
 
@@ -134,9 +166,9 @@ My lecturer, the amazing [Peter McBrien](https://www.doc.ic.ac.uk/~pjm/), is a d
 | I/O | free below 3,000 IOPS and 125 MB/s throughput | $0.20 per 1 million requests |
 | Backups | Free up to 100% of provisioned capacity | Free up to 100% of provisioned capacity |
 
-While Aurora's serverless scale-to-zero is alluring, I'm worried about slow database starts ([usually 15s](https://aws.amazon.com/blogs/database/introducing-scaling-to-0-capacity-with-amazon-aurora-serverless-v2/), can be [up to 30s](https://docs.aws.amazon.com/AmazonRDS/latest/AuroraUserGuide/aurora-serverless-v2-auto-pause.html) if inactive for 1 day) that damage first impressions of my app.
+While Aurora's serverless scale-to-zero is alluring, I'm worried about slow database starts ([usually 15s](https://aws.amazon.com/blogs/database/introducing-scaling-to-0-capacity-with-amazon-aurora-serverless-v2/), can be [up to 30s](https://docs.aws.amazon.com/AmazonRDS/latest/AuroraApp userGuide/aurora-serverless-v2-auto-pause.html) if inactive for 1 day) that damage first impressions of my app.
 
-With RDS, I can [stop my database](https://docs.aws.amazon.com/AmazonRDS/latest/UserGuide/USER_StopInstance.html) in the wee hours of the morning using an EventBridge CRON job.
+With RDS, I can [stop my database](https://docs.aws.amazon.com/AmazonRDS/latest/App userGuide/USER_StopInstance.html) in the wee hours of the morning using an EventBridge CRON job.
 
 ### Alternative considered: database container instance
 Surprisingly, it doesn't save me a lot to run a container! [Fargate](https://aws.amazon.com/fargate/pricing/) costs $0.04656/vCPU hour and $0.00511/RAM GB hour to run. Taking the cheapest configuration (.25vCPU/512MiB) gets me roughly $0.014/hour. Since the container runs on serverless infrastructure, it must have a mounted storage volume to provide permanent storage. A [single-AZ Elastic Filesystem deployment costs](https://aws.amazon.com/efs/pricing/) $0.176/GB-Month (Standard) with a minimum billable file size of 128 KiB for storage and $0.03/$0.07/GB for elastic throughput reads/writes.
@@ -190,19 +222,71 @@ ORMs are notorious for generating highly inefficient queries that scale linearly
 #### Migrations
 These are just a collection of SQL `ALTER TABLE` scripts, managed analogously to Git commits, but I still need an engine to manage the tricky bits like ordering, logging migrations, catching edited migrations with checksums, and rollbacks.
 
-#### Logging
-In any case, every database write command should be logged by the backend.
-
-### Seed database instances
-Automation is key. When I built [my project with a Strapi backend](https://github.com/szeyoong-low/diner2050), I had to seed the database by hand. Ridiculous! Now that I fully control the database, I will never allow this abomination.
+### Logging
+Every database write command should be logged by the backend.
 
 ### Admin console
-For now, I will do admin tasks by writing directly to the database, but I will create an admin console later. I will add logging once this is ready.
+Since the database is in a private subnet, it is necessary to have a console.
 
 ### Optimistic locking to guard concurrent edits
 [Optimistic locking](https://www.ibm.com/docs/en/db2/12.1.x?topic=overview-optimistic-locking) over "last write wins", as the latter is silent data loss for the loser. For the UX, I can just prompt the user to reload before retrying.
 
 Optimistic locking assumes conflicts are rare and thus does not require writers to acquire a lock. It only rejects writes if the read data changed in the meantime. Postgres exposes a hidden `xmin` system column on every row that changes on each update. `SELECT xmin, * FROM ...` then `WHERE xmin = ?` gives me optimistic locking with no migration. I'd happily take this though it's Postgres-specific and is only 32-bit (not expecting an insane volume of concurrent changes to a particular container).
+
+### Migrations
+#### Run at container startup
+RDS sits in private subnets with no internet route and HCP Terraform runs remotely. Neither Terraform nor a GitHub Actions runner can reach the database, so migrations must execute from something inside the VPC. Claude suggested two options:
+
+- Migrate at container startup (the image's `ENTRYPOINT` runs `alembic upgrade head` before staring FastAPI)
+
+- One-off ECS task (same image, command overridden to `alembic upgrade head`, run via aws ecs run-task before the service rolls onto the new revision)
+
+The second option is preferrable as it runs exactly once, its failure is unambiguous, and it gets its own log stream. However, given that my deployment process is a single terraform `apply` with `wait_for_steady_state = true`, it is awkward to slot in a migration task. I will need to split into two targeted applies or a `terraform_data` + local-exec shelling out to the AWS CLI on the HCP runner.
+
+To make the first option more robust, I will:
+
+- Use a Postgres advisory lock in `env.py` to serialise migrations by concurrent task launches.
+
+- Write [expand/contract migrations](https://medium.com/@jasminfluri/expand-and-contract-method-for-database-changes-414d236f236f) that add columns before code uses them and stop using them before dropping. Setting `minimum_healthy_percent = 100` means old and new tasks serve simultaneously during every deploy so old code will run against the new schema briefly.
+
+More leniency is needed for health checks as migrations take time. A failed migration becomes a crashloop that the circuit breaker rolls back.
+
+#### Auto-generate DDL
+Since I'm quite new to the nuances of SQL DDL and migrations, I will declare my tables as SQLAlchemy Core Table objects in a MetaData and rely on autogeneration for a first pass.
+
+However, I don't like that Alembic migrations are expressed in SQLAlchemy's commands instead of raw SQL (as is the case for [Prisma](https://www.prisma.io/docs/orm/migrations/how-migrations-work)). Reading raw SQL DDL gives me more peace of mind, but running the offline SQL dump (`uv run alembic upgrade base:head --sql`) will allow me to review the SQL beforehand.
+
+Some things are [not picked up](https://alembic.sqlalchemy.org/en/latest/autogenerate.html) by auto generation, so I'll need to add them by hand with SQLAlchemy's DDL or raw SQL if they are unexpressable with the same (e.g. views), and write the corresponding downgrade.
+
+An advantage of using SQLAlchemy's DDL is that it will automatically generate the corresponding `downgrade` operations. Writing raw SQL means having to keep a shadow file with the inverse of every command.
+
+Another advantage is that the MetaData provides a complete view of the entire database schema and makes drift detection (schema vs migrations) simple with `alembic check`. The solution is to write a schema file in raw SQL, spin up the compose Postgres in CI, run `alembic upgrade head`, `pg_dump --schema-only --no-owner`, and diff against it.
+
+#### Seed database instances
+Automation is key. When I built [my project with a Strapi backend](https://github.com/szeyoong-low/diner2050), I had to seed the database by hand. Ridiculous! Now that I fully control the database, I will never allow this abomination.
+
+The script should be idempotent and runnable by admins.
+
+#### Directory structure
+backend
+    src/db/ — the database as it currently is: engine, session, schema, repositories.
+    migrations/ — operations on it: change history, seed data.
+    seed/
+
+### Roles and privileges
+Migrations will be run as database owner, but the backend will run with a dedicated Postgres role whose privileges are (by default) zero-based. It won't be the table owner, so it can't `ALTER`, `DROP`, or `TRUNCATE` or `DELETE` anything, and can't create objects. Every future migration adding an object must grant on it explicitly.
+
+| Objects | `SELECT` | `INSERT` | `UPDATE` | `DELETE` | Significance |
+|---|---|---|---|---|---|
+| Soft-deletable base tables + content_mount | ✓ | ✓ | ✓ | ✗ | Soft-delete-only is enforced, hard delete purges only done by owner|
+| Live views | ✓ | ✓ | ✓ | ✗ | Admins/owners need to be provided access to deleted items. Just as a convenience tool for read-safety |
+| Privilege ledgers | ✓ | ✓ | ✗ | ✗ | |
+| `platform_role`, `report_role` | ✓ | ✗ | ✗ | ✗ | Only seeded by owner |
+
+## References
+- GOD TIER Docker explainer: [Docker Best Practices: Choosing Between RUN, CMD, and ENTRYPOINT](https://www.docker.com/blog/docker-best-practices-choosing-between-run-cmd-and-entrypoint/)
+
+- [Why should you choose Postgres as your first Database?](https://medium.com/@destrex271/why-should-you-choose-postgres-as-your-first-database-17ece86988ab) (p.s. this guy is a gem on today's Internet: thoughtful sharings that are human-written for sure)
 
 <!-- ## Object stores for user-generated content
 While Cloudflare's R2 offers [more competitive pricing](https://github.com/szeyoong-low/canary/wiki/Edge-delivery-of-static-content), I will go with S3 for tighter integration with my AWS-hosted backend (e.g. Gateway Endpoints). There are no [egress fees](https://aws.amazon.com/s3/pricing/) as the destination is an AWS resource in the same region (though there are [VPC egress fees](https://github.com/szeyoong-low/canary/wiki/Proactive-cost-management)).
