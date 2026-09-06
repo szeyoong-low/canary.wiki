@@ -233,6 +233,8 @@ Since the database is in a private subnet, it is necessary to have a console.
 
 Optimistic locking assumes conflicts are rare and thus does not require writers to acquire a lock. It only rejects writes if the read data changed in the meantime. Postgres exposes a hidden `xmin` system column on every row that changes on each update. `SELECT xmin, * FROM ...` then `WHERE xmin = ?` gives me optimistic locking with no migration. I'd happily take this though it's Postgres-specific and is only 32-bit (not expecting an insane volume of concurrent changes to a particular container).
 
+The server hands the client an [`ETag`](https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Headers/ETag) when it reads an object, and the client must return this in a [`If-Match`](https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Headers/If-Match) header when writing. This is compared against the current version and writes only go through if they match.
+
 ### Migrations
 #### Run at container startup
 RDS sits in private subnets with no internet route and HCP Terraform runs remotely. Neither Terraform nor a GitHub Actions runner can reach the database, so migrations must execute from something inside the VPC. Claude suggested two options:
@@ -265,13 +267,17 @@ Another advantage is that the MetaData provides a complete view of the entire da
 #### Seed database instances
 Automation is key. When I built [my project with a Strapi backend](https://github.com/szeyoong-low/diner2050), I had to seed the database by hand. Ridiculous! Now that I fully control the database, I will never allow this abomination.
 
-The script should be idempotent and runnable by admins.
+The script should be idempotent and run manually by admins. It is not run on first migration so that new deploys don't keep trying to re-seed the database unnecessarily.
+
+Seeding should be a recovery operation that is always safe to be run. It writes what is missing but never reconciles what is present.
 
 #### Directory structure
+```
 backend
     src/db/ — the database as it currently is: engine, session, schema, repositories.
     migrations/ — operations on it: change history, seed data.
     seed/
+```
 
 ### Roles and privileges
 Migrations will be run as database owner, but the backend will run with a dedicated Postgres role whose privileges are (by default) zero-based. It won't be the table owner, so it can't `ALTER`, `DROP`, or `TRUNCATE` or `DELETE` anything, and can't create objects. Every future migration adding an object must grant on it explicitly.
@@ -282,6 +288,9 @@ Migrations will be run as database owner, but the backend will run with a dedica
 | Live views | ✓ | ✓ | ✓ | ✗ | Admins/owners need to be provided access to deleted items. Just as a convenience tool for read-safety |
 | Privilege ledgers | ✓ | ✓ | ✗ | ✗ | |
 | `platform_role`, `report_role` | ✓ | ✗ | ✗ | ✗ | Only seeded by owner |
+
+### Repository layer
+I will abstract away database operations with a [repository layer](https://hosseinnejati.medium.com/understanding-the-dal-and-repository-layer-building-on-data-access-patterns-a68e4655c288). Application code will see Pydantic models, not `Row`s, so that database entries are typed and decoupled from the full database schema.
 
 ## References
 - GOD TIER Docker explainer: [Docker Best Practices: Choosing Between RUN, CMD, and ENTRYPOINT](https://www.docker.com/blog/docker-best-practices-choosing-between-run-cmd-and-entrypoint/)

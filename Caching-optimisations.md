@@ -40,6 +40,9 @@ Sources: OpenRouter prompt caching (https://openrouter.ai/docs/features/prompt-c
 ## Frontend
 Data retrieved from backend
 React compiler, Tanstack
+Etag, If-None-Match caching later at zero cost.
+Must cache etag!
+If-Match uses the strong comparison function, so a weak tag can never match — accepting one would mean every write fails mysteriously. (If-None-Match, for caching, is the one that permits weak.)
 
 ## Covered elsewhere
 - CDN caching
