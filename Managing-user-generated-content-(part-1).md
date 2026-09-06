@@ -264,13 +264,6 @@ An advantage of using SQLAlchemy's DDL is that it will automatically generate th
 
 Another advantage is that the MetaData provides a complete view of the entire database schema and makes drift detection (schema vs migrations) simple with `alembic check`. The solution is to write a schema file in raw SQL, spin up the compose Postgres in CI, run `alembic upgrade head`, `pg_dump --schema-only --no-owner`, and diff against it.
 
-#### Seed database instances
-Automation is key. When I built [my project with a Strapi backend](https://github.com/szeyoong-low/diner2050), I had to seed the database by hand. Ridiculous! Now that I fully control the database, I will never allow this abomination.
-
-The script should be idempotent and run manually by admins. It is not run on first migration so that new deploys don't keep trying to re-seed the database unnecessarily.
-
-Seeding should be a recovery operation that is always safe to be run. It writes what is missing but never reconciles what is present.
-
 #### Directory structure
 ```
 backend
