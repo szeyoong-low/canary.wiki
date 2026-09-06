@@ -10,10 +10,11 @@
 
 ### Performance optimisation
 - [Observability and performance monitoring](https://github.com/szeyoong-low/canary/wiki/Observability-and-performance-monitoring)
-- [Caching optimisations](https://github.com/szeyoong-low/canary/wiki/Caching-optimisations)
+- [Caching optimisations](https://github.com/szeyoong-low/canary/wiki/Caching-optimisations) (WIP)
 
 ### Security
 - [Defending against common vulnerabilities](https://github.com/szeyoong-low/canary/wiki/Defending-against-common-vulnerabilities)
+- [Fair use limits](https://github.com/szeyoong-low/canary/wiki/Fair-use-limits) (WIP)
 
 ### Backend
 - [FastAPI as backend framework](https://github.com/szeyoong-low/canary/wiki/FastAPI-as-backend-framework)
@@ -38,10 +39,14 @@
 - [LangGraph agent orchestration](https://github.com/szeyoong-low/canary/wiki/LangGraph-agent-orchestration)
 
 ### Product & design
-- [Problem statement](https://github.com/szeyoong-low/canary/wiki/Problem-statement)
+- [Problem statement](https://github.com/szeyoong-low/canary/wiki/Problem-statement) (WIP)
 - [Organise content into reports](https://github.com/szeyoong-low/canary/wiki/Organise-content-into-reports)
 
 ### Frontend
 - [Single page app](https://github.com/szeyoong-low/canary/wiki/Single-page-app)
 - [Routes and components handle different fetches](https://github.com/szeyoong-low/canary/wiki/Routes-and-components-handle-different-fetches)
 - [Edge delivery of static content](https://github.com/szeyoong-low/canary/wiki/Edge-delivery-of-static-content)
+
+### Reflections
+- [Growth as an engineer](https://github.com/szeyoong-low/canary/wiki/Growth-as-an-engineer) (WIP)
+- [The path forward](https://github.com/szeyoong-low/canary/wiki/The-path-forward) (WIP)
