@@ -10,7 +10,7 @@ When new charts are to be generated, the frontend should request the backend's `
 ## Reasoning
 By using React Router's Data mode, the route can fetch from the CRUD endpoint when a report page (ID in path) is requested, `useNavigation` allows us to pauses navigation until it resolves, and seed the report page component with the associated charts and insights with `useLoaderData`. Errors can be handled with `errorElement`. Once data is handed off, it ceases serving as the source of truth.
 
-To achieve the effect of a [single-page app](https://github.com/szeyoong-low/canary/wiki/Single-page-app), TanStack or `action` will be used by page components that involve CRUD operations (e.g. delete a chart and insight panel from a report) or chart generation.
+To achieve the effect of a [single-page app](https://github.com/szeyoong-low/canary/wiki/Single-page-app), TanStack will be used by page components that involve CRUD operations (e.g. delete a chart and insight panel from a report) or chart generation. Actions will not be used as this triggers a full revalidation of the loaded data.
 
 The sidebar form a persistent app shell that is not reloaded.
 
