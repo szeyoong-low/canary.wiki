@@ -117,6 +117,9 @@ Vite emits content-hashed asset filenames (JavaScript and CSS), while index.html
 | `/assets/*`, `/public/*` | public, max-age=31536000, immutable | Filenames are content-hashed |
 | `index.html` | no-cache, ETag | Revalidate with origin server on every load, 304 when unchanged |
 
+## Optimisation: tree shaking
+> TODO: Zod, ECharts
+
 ## References
 - [Cloudflare vs. AWS: when to replace, when to combine, and what the architecture looks like](https://www.justaftermidnight247.com/insights/cloudflare-vs-aws-when-to-replace-when-to-combine-and-what-the-architecture-looks-like/)
 - [Deploying a Production-Ready Static Frontend on AWS S3, CodePipeline, and Cloudflare](https://hbayraktar.medium.com/deploying-modern-frontend-applications-with-aws-s3-codepipeline-and-cloudflare-6d05d7268051)

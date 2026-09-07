@@ -14,23 +14,3 @@
 Users use Canary to explore a phenomenon in business or finance. This may require multiple related enquiries in the form of asking a different questions and synthesising insights from the charts created.
 
 By organising charts and summaries into reports, which are chart panels interleaved with insight panels, we give users a familiar and well-organised experience similar to using a Jupyter notebook or Word document but with the convenience and power of an AI chat interface.
-
-### URL encodes report ID
-Storing a unique ID (e.g. `/reports/<hash>`) means:
-- Reports are bookmarkable and shareable via URL
-- Browser navigation buttons work as expected
-- Deep linking works out of the box
-- No coupling between the frontend and backend API
-    - One frontend URL can display charts from multiple backend calls
-    - The AI agent can resolve one prompt into multiple backend tool calls
-- Each chart generated can be considered unique, which makes subsequent implementation of authorisation easy
-- The database is simple as it only needs a table of charts and a table of workbooks to reference each other.
-
-In the beginning, this "hash" can be just a hardcoded value, e.g. `demo-1`. When the database is ready, this can be the report table's primary key.
-
-### Other frontend routes
-- `/charts` showing all of a user's charts that can be used in reports
-- `/reports` showing all of a user's reports
-- `/guide` explaining how to use the app and what charts can be generated
-- `/` should be a landing page for unauthenticated users (showing sample charts) and a personal home page for authenticated users (charts and reports)
-- Sidebar should show list of reports

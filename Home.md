@@ -10,7 +10,7 @@
 
 ### Performance optimisation
 - [Observability and performance monitoring](https://github.com/szeyoong-low/canary/wiki/Observability-and-performance-monitoring)
-- [Caching optimisations](https://github.com/szeyoong-low/canary/wiki/Caching-optimisations) (WIP)
+- [Caching optimisations across the stack](https://github.com/szeyoong-low/canary/wiki/Caching-optimisations-across-the-stack) (WIP)
 
 ### Security
 - [Defending against common vulnerabilities](https://github.com/szeyoong-low/canary/wiki/Defending-against-common-vulnerabilities)
@@ -22,8 +22,8 @@
 - [Containerised backend server](https://github.com/szeyoong-low/canary/wiki/Containerised-backend-server)
 
 ### Database, storage, identity and access management
-- [Managing user generated content (database)](https://github.com/szeyoong-low/canary/wiki/Managing-user-generated-content-(database))
-- [Managing user generated content (auth)](https://github.com/szeyoong-low/canary/wiki/Managing-user-generated-content-(auth))
+- [Managing user generated content with a database](https://github.com/szeyoong-low/canary/wiki/Managing-user-generated-content-with-a-database)
+- [Identity and access management](https://github.com/szeyoong-low/canary/wiki/Identity-and-access-management)
 
 ### Data engineering
 - [Polars for data processing](https://github.com/szeyoong-low/canary/wiki/Polars-for-data-processing)
@@ -44,8 +44,8 @@
 
 ### Frontend
 - [Single page app](https://github.com/szeyoong-low/canary/wiki/Single-page-app)
-- [Routes and components handle different fetches](https://github.com/szeyoong-low/canary/wiki/Routes-and-components-handle-different-fetches)
 - [Edge delivery of static content](https://github.com/szeyoong-low/canary/wiki/Edge-delivery-of-static-content)
+- [Component over route fetching](https://github.com/szeyoong-low/canary/wiki/Component-over-route-fetching)
 
 ### Reflections
 - [Growth as an engineer](https://github.com/szeyoong-low/canary/wiki/Growth-as-an-engineer) (WIP)

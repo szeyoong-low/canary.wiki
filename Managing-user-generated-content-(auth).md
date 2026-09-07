@@ -2,7 +2,7 @@
 - My app is currently completely stateless. It is no more than a wrapper for piped cURLs
 - My vision is to provide a [report-like experience](https://github.com/szeyoong-low/canary/wiki/Organise-content-into-reports) for users. This requires implementing [authentication and authorisation](https://github.com/szeyoong-low/canary/issues/7).
 
-This article is focused on the authentication and authorisation processes. Read [Part 1](https://github.com/szeyoong-low/canary/wiki/Managing-user-generated-content-(database)) for details about the database.
+This article is focused on the authentication and authorisation processes. Read [Part 1](https://github.com/szeyoong-low/canary/wiki/Managing-user-generated-content-with-a-database) for details about the database.
 
 ## Managed over self-hosted auth
 [BetterAuth] allows me to self-host auth conveniently, but the catch is that it's a TypeScript library (why?!). There are no good equivalents for Python and I'd rather not hand-roll it as auth is a massive security surface that is largely a solved problem.
@@ -127,9 +127,18 @@ The output goes to the same CloudWatch log group as the service, under the backe
 > TODO: Consider whether migration should be done like this too
 
 ### User experience
-Home → loginWithRedirect() → Auth0 Universal Login → back to "/?code=…&state=…"
-     → Auth0Provider exchanges the code (isLoading=true meanwhile)
-     → isAuthenticated=true, URL cleaned
+The home page is both the login entry point and the callback landing page.
+
+```mermaid
+sequenceDiagram
+    participant home
+    participant auth0
+    
+    home ->> auth0: `loginWithRedirect()` to Universal Login
+    auth0 ->> home: callback to `/?code=...&state=...`
+    home ->> auth0: Auth0Provider exchanges the code (isLoading=true meanwhile)
+    auth0 ->> home: isAuthenticated=true, URL cleaned
+```
 
 ## Authorisation
 Each endpoint will resolve the user's effective role and compare it against its own role guards.
