@@ -43,9 +43,9 @@
 - [Organise content into reports](https://github.com/szeyoong-low/canary/wiki/Organise-content-into-reports)
 
 ### Frontend
-- [Single page app](https://github.com/szeyoong-low/canary/wiki/Single-page-app)
+- [Backend for frontend single-page-app](https://github.com/szeyoong-low/canary/wiki/Backend-for-frontend-single-page-app)
 - [Edge delivery of static content](https://github.com/szeyoong-low/canary/wiki/Edge-delivery-of-static-content)
-- [Component over route fetching](https://github.com/szeyoong-low/canary/wiki/Component-over-route-fetching)
+- [Routes manage server state](https://github.com/szeyoong-low/canary/wiki/Routes-manage-server-state)
 
 ### Reflections
 - [Growth as an engineer](https://github.com/szeyoong-low/canary/wiki/Growth-as-an-engineer) (WIP)

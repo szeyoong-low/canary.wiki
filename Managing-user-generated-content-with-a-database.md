@@ -128,28 +128,53 @@ Notes:
 
     - For app users specifically, `auth0_subject` should not be reused by different user IDs. When a user's account is restored within the grace period, they should regain their existing data and roles. This has security reasons: a suspended user should return suspended, and audit trails for a single user should only be tied to a single account.
 
-- [Content containers](https://github.com/szeyoong-low/canary/wiki/Organise-content-into-reports) hold no more than one chart, prose, and dataset each, all of which move as a unit.
+### [Content containers](https://github.com/szeyoong-low/canary/wiki/Organise-content-into-reports) and mounting
 
-    - They hold non-nullable pointers to their constituent blocks, which can be modified independently or changed (though I won't support both in the forseeable future). Non-nullability gives us a single source of truth on soft/hard deletions (querying the tables).
+- They hold no more than one chart, prose, and dataset each, all of which move as a unit.
 
-    - They may be mounted at zero or one positions in a report. I think it's more sensible for containers and their constituents content blocks to be non-reusable. If they are to be used in another container or mounted in another position or report (or if an unmounted countainer from someone's personal collection is to be mounted), a deep copy will be made.
+- They hold non-nullable pointers to their constituent blocks, which can be modified independently or changed (though I won't support both in the forseeable future). Non-nullability gives us a single source of truth on soft/hard deletions (querying the tables).
 
-    - If you own a report, you own all the content containers within (including soft deleted ones). If you want your ownership to survive hard deletion, you must save it to your own collection.
+- They may be mounted at zero or one positions in a report. I think it's more sensible for containers and their constituents content blocks to be non-reusable. If they are to be used in another container or mounted in another position or report (or if an unmounted countainer from someone's personal collection is to be mounted), a deep copy will be made.
 
-    > TODO: Support saving a snapshot or reference to your personal collection.
+- If you own a report, you own all the content containers within (including soft deleted ones). If you want your ownership to survive hard deletion, you must save it to your own collection.
 
-    - A content mount has the following states:
+> TODO: Support saving a snapshot or reference to your personal collection.
 
-        | `report_id` | `position` | State |
-        |---|---|---|
-        | Non-null | Non-null | Mounted at a unique position (unique constraint `DEFERRABLE INITIALLY DEFERRED`) |
-        | Non-null | Null (treated as `DISTINCT`) | Unmounted (in report's recycling bin, the container's `deleted_at` must be non-null as it determines retention period. This must be neforced by a trigger later on) |
+- A content mount has the following states:
 
-        - Deferring the unique constraint tolerates mid-transaction duplicates. The cost is that it cannot back a foreign key and is not usable as an index for planning. The former is not a concern for now, but the latter may make queries inefficient.
+    | `report_id` | `position` | State |
+    |---|---|---|
+    | Non-null | Non-null | Mounted at a unique position (unique constraint `DEFERRABLE INITIALLY DEFERRED`) |
+    | Non-null | Null (treated as `DISTINCT`) | Unmounted (in report's recycling bin, the container's `deleted_at` must be non-null as it determines retention period. This must be neforced by a trigger later on) |
 
-        - I will reorder by rewriting the whole list in one transaction. Realistically, a report should have no more than 100 containers, which makes this a fast operation. Fractional indexing is an overkill that only pays off when lists are large and there ae many concurrent reorderers, and require the overhead of a rebalancing routine (migrating later is just a type widening). It is also natural for the frontend to make call a `PUT` with with an array of container IDs.
+    - Deferring the unique constraint tolerates mid-transaction duplicates. The cost is that it cannot back a foreign key and is not usable as an index for planning. The former is not a concern for now, but the latter may make queries inefficient.
 
-- IDs visible to user are held as UUIDv7 as sequential IDs leak how many reports exist and invite enumeration.
+    - I will reorder by rewriting the whole list in one transaction. Realistically, a report should have no more than 100 containers, which makes this a fast operation. Fractional indexing is an overkill that only pays off when lists are large and there ae many concurrent reorderers, and require the overhead of a rebalancing routine (migrating later is just a type widening). It is also natural for the frontend to make call a `PUT` with with an array of container IDs.
+
+### UUIDs shared by frontend and backend
+I will encode report UUIDs in frontend URLs (e.g. `/reports/<uuid>`), so that:
+
+- Reports are bookmarkable and shareable via URL
+
+- Browser navigation buttons and deep linking work out of the box
+
+- Decouple the granularity of frontend URLs and backend endpoints
+    - One frontend URL can display charts from multiple backend calls
+    - The AI agent can resolve one prompt into multiple backend tool calls
+
+There are two ways to achieve these nice properties:
+- Report title namespaced by the creator's username (favoured by code repositories like GitHub and publishing sites like Substack and Behance)
+- Report UUID (favoured by document editors like Overleaf, Microsoft Word, and Google Docs)
+
+The latter is the only acceptable one if we are to make reports private by design while allowing collaboration and public reports. Imagine bots being created to scrape our site for telltale titles like `/reports/us-treasury-department/bond-repurchase-impact-projections` or `/reports/citadel-llc/situational-awareness-due-diligence`.
+
+Report titles are not unique as I don't want to manage namespaces. Global ones will lead to the same outcome as titles in URLs, and local ones aren't desirable for now as I want reports to be fully transferrable between owners (though of course, this will change when I support organisation namespaces. Even then, an organisation-wide namespace isn't a great idea as titles of confidential reports can be probed by repeatedly trying to create reports).
+
+Why UUIDs? Because sequential IDs leak how many reports exist and invite enumeration.
+
+Though users have a display name, I will identify them by their UUIDs and display it on their profiles.
+
+- I will use the term "display name" instead of "username" throughout the app. Since I track it independently of my auth provider and allow user to change it freely, it will drift from the username they use to log in to Auth0 (if password auth is used). I will not enforce display name uniqueness as I want it to be the name that appears in masthead, so this should be their full legal name. Some names are common, just look at LinkedIn and the [ORCID ID project](https://orcid.org/).
 
 ### PostgreSQL as database engine
 My lecturer, the amazing [Peter McBrien](https://www.doc.ic.ac.uk/~pjm/), is a diehard fan of Postgres as it is most faithful to the ANSI SQL standard. Postgres is [incredibly versatile](https://www.youtube.com/watch?v=TdondBmyNXc) and [robust in production](https://www.prisma.io/dataguide/postgresql/benefits-of-postgresql).
