@@ -45,7 +45,7 @@
 ### Frontend
 - [Backend for frontend single-page-app](https://github.com/szeyoong-low/canary/wiki/Backend-for-frontend-single-page-app)
 - [Edge delivery of static content](https://github.com/szeyoong-low/canary/wiki/Edge-delivery-of-static-content)
-- [Routes manage server state](https://github.com/szeyoong-low/canary/wiki/Routes-manage-server-state)
+- [Server state synchronisation](https://github.com/szeyoong-low/canary/wiki/Server-state-synchronisation)
 
 ### Reflections
 - [Growth as an engineer](https://github.com/szeyoong-low/canary/wiki/Growth-as-an-engineer) (WIP)
