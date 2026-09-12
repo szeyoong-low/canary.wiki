@@ -57,22 +57,22 @@ erDiagram
     }
 
     "Content container" {
-        bigint container_id PK
-        bigint chart_id FK
-        bigint prose_id FK
-        bigint dataset_id FK
+        UUIDv7 container_id PK
+        UUIDv7 chart_id FK
+        UUIDv7 prose_id FK
+        UUIDv7 dataset_id FK
         timestamptz created_at
         timestamptz deleted_at "?"
     }
 
     "Content mount" {
-        bigint container_id PK,FK
+        UUIDv7 container_id PK,FK
         UUIDv7 report_id FK
         bigint position "?"
     }
 
     "Text store" {
-        bigint text_id PK
+        UUIDv7 text_id PK
         string payload
         bigint size_bytes
         timestamptz created_at
@@ -81,7 +81,7 @@ erDiagram
     }
 
     "Blob store" {
-        bigint blob_id PK
+        UUIDv7 blob_id PK
         jsonb payload
         enum type "chart | dataset"
         bigint size_bytes
@@ -175,6 +175,8 @@ Why UUIDs? Because sequential IDs leak how many reports exist and invite enumera
 Though users have a display name, I will identify them by their UUIDs and display it on their profiles.
 
 - I will use the term "display name" instead of "username" throughout the app. Since I track it independently of my auth provider and allow user to change it freely, it will drift from the username they use to log in to Auth0 (if password auth is used). I will not enforce display name uniqueness as I want it to be the name that appears in masthead, so this should be their full legal name. Some names are common, just look at LinkedIn and the [ORCID ID project](https://orcid.org/).
+
+Content containers and their constituent blocks will also get UUIDs as their primary keys instead of bigints. While they are internal for now, allowing them to be exposed will give me flexibility when I support concurrency. For example, I can allow the frontend to poll the backend for the latest container mounts and fetch what is missing. I changed my mind on this after the production database went live but before any content support was added. As such, I will forgo a full expand-contract migration, revert to the version before content was introduced, and re-do the corrected migrations.
 
 ### PostgreSQL as database engine
 My lecturer, the amazing [Peter McBrien](https://www.doc.ic.ac.uk/~pjm/), is a diehard fan of Postgres as it is most faithful to the ANSI SQL standard. Postgres is [incredibly versatile](https://www.youtube.com/watch?v=TdondBmyNXc) and [robust in production](https://www.prisma.io/dataguide/postgresql/benefits-of-postgresql).

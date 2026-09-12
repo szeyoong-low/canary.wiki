@@ -1,12 +1,13 @@
 ## Decision
--
--
+Rely on components to synchronise server state rather than the navigation-centric way native to the React Router framework.
 
 ## User experience flows (browser navigation)
 ### Home page
-- Unauthenticated and suspended users (the latter are to be logged out immediately): simple hero section + paginated public reports
+- Unauthenticated and suspended users: simple hero section + paginated public reports
 
 - Authenticated users: a personal home page showing public reports and reports they have at least explicit read-access to
+
+> TODO: expore logging suspended users out immediately. For now, I will just deny them everything,
 
 <table>
     <tr>
@@ -29,28 +30,42 @@
 > TODO: Show the last 10 reports accessed by the authenticated user
 
 ## Supporting REST CRUD endpoints
-POST `/reports`
-    - Create a new report with a placeholder title, make the creator an owner (granted by system)
+```
+/reports POST - new report with a placeholder title, make the creator an owner (granted by system), return its UUID
 
-PATCH `/reports/:id`
-    - Change the title or visibility of an existing report (JSON body, query params are for filtering resources, not for sending information)
+/reports/previews GET - cursor-paginated previews (authors, title, first chart only) that satisfy the given access criteria
 
-GET `/reports/:id`
-    - Authors, title, all content containers of a single report
+/reports/:report_id GET - authors, title, all content containers of a single report
+                    PATCH - change title or visibility of an existing report
 
-GET `/reports?view=preview&cursor=...&page-size=...`
-    - Authors, title, first chart only
-    - Return [cursor-paginated results](https://medium.com/@maryam-bit/offset-vs-cursor-based-pagination-choosing-the-best-approach-2e93702a118b) that satisfy the given access criteria
+/reports/:report_id/contents POST - generate a content container and save it to given position in an existing chart, shifting all other charts down by one position
+```
 
-POST `/reports/:id/contents`
-    - Generate a content container and save it to given position in an existing chart, shifting all other charts down by one position.
+Notes to self:
+- Request body is for sending data
+- Path parameters are for identifying resources
+- Query parameters are for filtering resources based on various criteria
 
 ### Poor alternative: RPC-shaped
-POST `/report-metadata`
-PATCH `/report-metadata`
-GET `/report-full`
-GET `/report-preview`
-POST `/agent`
+```
+/report-metadata POST
+/report-metadata PATCH
+/report-full GET
+/report-preview GET
+/agent POST
+```
+
+### Cursor-based pagination over offset-based pagination
+[Big performance improvement!](https://medium.com/@maryam-bit/offset-vs-cursor-based-pagination-choosing-the-best-approach-2e93702a118b)
+
+## Sharing the contract
+I will leverage FastAPI's automatic OpenAPI schema to generate TypeScript types.
+
+On the backend side, I will use a script to import my app and dump `app.openapi()` to a committed `openapi.json` file. Importing offline rather than requesting a running server means can run as an isolated script in CI and pre-commit hooks.
+
+Then, on the frontend side, I will use `openapi-typescript` to generate the types. Claude suggested `@hey-api/openapi-ts` as an even more robust alternative that bundles in Zod runtime validation. However, type declarations will suffice as the backend is first party and its responses are already validated by Pydantic, so validating again on the frontend is a waste. A Lefthook job will automatically sync the two. `openapi-fetch` automatically checks the request, saving me manual annotations of fetch calls.
+
+> Note: OpenAPI describes streaming endpoints poorly, so their types need to be handwritten.
 
 ## Server state synchronisation is the job of components
 React Router's Data Mode offers a really neat way of [managing server state](https://reactrouter.com/explanation/state-management) on a single-page app.
@@ -82,3 +97,10 @@ I regret using React Router as I ended up fighting the framework. Migrating to T
 > I noticed a weakness: why are we sending a whole chart with its embedded dataset just to render a thumbnail preview? The interactivity is unnecessary. It may be worth saving a [WebP](https://developers.google.com/speed/webp) preview. However, if a typical image is around 50-100 KiB, it is roughly the size of the [chart configs](https://github.com/szeyoong-low/canary/wiki/Managing-user-generated-content-with-a-database) themselves. Not a meaningful improvement.
 
 ## Session management
+Continuing from [Identity and access management](https://github.com/szeyoong-low/canary/wiki/Identity-and-access-management), after the client receives the access JWT. It bears repeating that frontend authorisation is presentation only. The real security boundary for all resources lies with the backend.
+
+The client should pass it as the `Authorization: Bearer X` header whenever it makes a request to the backend. There is no danger of cross-site request forgery unlike with [cookies](https://developer.mozilla.org/en-US/docs/Web/HTTP/Guides/Cookies) as forms can't set the Authorization header.
+
+> TODO: Investigate why this is the case.
+
+No cookies are involved as Auth0's SPA SDK holds the access token in memory with refresh-token rotation. Auth0's own session cookie on `auth.canary.markets` is what survives a refresh.
