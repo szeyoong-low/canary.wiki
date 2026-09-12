@@ -256,6 +256,8 @@ Every database write command should be logged by the backend.
 Since the database is in a private subnet, it is necessary to have a console.
 
 ### Optimistic locking to guard concurrent edits
+> This will be rolled out later
+
 [Optimistic locking](https://www.ibm.com/docs/en/db2/12.1.x?topic=overview-optimistic-locking) over "last write wins", as the latter is silent data loss for the loser. For the UX, I can just prompt the user to reload before retrying.
 
 Optimistic locking assumes conflicts are rare and thus does not require writers to acquire a lock. It only rejects writes if the read data changed in the meantime. Postgres exposes a hidden `xmin` system column on every row that changes on each update. `SELECT xmin, * FROM ...` then `WHERE xmin = ?` gives me optimistic locking with no migration. I'd happily take this though it's Postgres-specific and is only 32-bit (not expecting an insane volume of concurrent changes to a particular container).
