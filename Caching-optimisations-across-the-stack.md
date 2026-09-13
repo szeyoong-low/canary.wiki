@@ -39,7 +39,7 @@ just involves dumping the conversation context into my internal cache and [sendi
 Sources: OpenRouter prompt caching (https://openrouter.ai/docs/features/prompt-caching), Anthropic's prefix-caching explainer (https://docs.claude.com/en/docs/build-with-claude/prompt-caching) (clearest description of why prefix stability matters).
 
 ## Frontend
-See [Server state synchronisation](./Server-state-synchronisation.md) for a discussion of client-side caching
+See [Server state synchronisation](https://github.com/szeyoong-low/canary/wiki/Server-state-synchronisation.md) for a discussion of client-side caching
 
 > TODO: React compiler; Etag, If-None-Match caching vs If-Match for concurrency
 
