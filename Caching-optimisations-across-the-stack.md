@@ -3,6 +3,7 @@
 ElastiCache Redis
 
 Use cases:
+- Authorisation (most pressing)
 - Data fetches from external APIs
 - Egress from object stores
 - User prompt sessions (this is a little awkward, as it's not exactly a chat. Summaries over SSE are postponed, so every LLM call is just a tool call. Doesn't read well. Not sure whether to send a dataset - huge, risk of hallucination, loss of structure, or image - questionable accuracy)
@@ -38,12 +39,9 @@ just involves dumping the conversation context into my internal cache and [sendi
 Sources: OpenRouter prompt caching (https://openrouter.ai/docs/features/prompt-caching), Anthropic's prefix-caching explainer (https://docs.claude.com/en/docs/build-with-claude/prompt-caching) (clearest description of why prefix stability matters).
 
 ## Frontend
-Data retrieved from backend
-React compiler, Tanstack
-Etag, If-None-Match caching later at zero cost.
-Must cache etag!
-If-Match uses the strong comparison function, so a weak tag can never match — accepting one would mean every write fails mysteriously. (If-None-Match, for caching, is the one that permits weak.)
-Consider how authentication can be cached
+See [Server state synchronisation](./Server-state-synchronisation.md) for a discussion of client-side caching
+
+> TODO: React compiler; Etag, If-None-Match caching vs If-Match for concurrency
 
 ## Covered elsewhere
 - CDN caching
