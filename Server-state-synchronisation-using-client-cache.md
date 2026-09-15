@@ -38,9 +38,11 @@ Note that datasets for rendering are already embedded within the chart config. T
 
 /reports/:report_id GET - authors, title, all content containers of a single report
 
+/reports/:report_id DELETE - self-explanatory
+
 /reports/:report_id/visibility PUT - change title or visibility of an existing report
 
-/reports/:report_id/title PUT - change title or visibility of an existing report 
+/reports/:report_id/title PUT - change title or visibility of an existing report
 
 /reports/:report_id/contents POST - generate a content container and save it to given position in an existing chart, shifting all other charts down by one position
 ```

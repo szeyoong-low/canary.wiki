@@ -124,6 +124,14 @@ SEED_ENVIRONMENT="production" SEED_ADMIN_SUBJECT='<auth0|...>' ./seed/seed-remot
 
 The output goes to the same CloudWatch log group as the service, under the backend stream prefix. We follow the logs as `run-task` returns as soon as the task is accepted.
 
+If the task roles have been dropped and recreated, the running Fargate tasks are still holding the old credentials and need to be replaced to pick up the new ones. `SEED_FORCE_REDEPLOY` asks the script to do that after seeding. It is opt-in because forcing a new deployment restarts every running task, which is a deliberate act rather than something seeding should do on its own.
+
+```bash
+# Local, from backend/
+SEED_ENVIRONMENT="production" SEED_ADMIN_SUBJECT='<auth0|...>' \
+  SEED_FORCE_REDEPLOY=true ./seed/seed-remote.sh
+```
+
 > TODO: Consider whether migration should be done like this too
 
 ### User experience

@@ -24,7 +24,7 @@ As discussed in [Deterministic but flexible pipeline](https://github.com/szeyoon
 
 The only group of tools the model needs to call is what is currently the FastAPI path handlers, which are REST API endpoints. It does not make sense to get an agent to call the helper functions (i.e. transformations, chart serialisation) as ["ports and adapters"](https://medium.com/@alexdorand/port-and-adaptor-pattern-part-1-af267e4725d8). The current Python functions are better at orchestration as helper function dispatch is deterministic (based only on the inputs) and the pattern for each metric group is highly customised and fixed. The best role for the model is to extract "what to analyse", "how to analyse", "how to display", and any specific arguments needed.
 
-It is clear that the backend path handlers need to be modified for tool calls without changing the existing logic. [Pivot backend away from REST](https://github.com/szeyoong-low/canary/wiki/Pivot-backend-away-from-REST) gives more details.
+It is clear that the backend path handlers need to be modified for tool calls without changing the existing logic. [Pivot backend away from REST](https://github.com/szeyoong-low/canary/wiki/pivot-terminal-functionality-away-from-REST) gives more details.
 
 The schema can then be generated automatically with Pydantic and used by LangGraph. OpenAPI documentation is unnecessary. While there are conditionally required parameters that depend on the analysis function, we can be extremely clear about whether the model should provide arguments for them. This often boils down to a simple keyword extraction (e.g. "Index all the stock prices to *15 January*").
 
