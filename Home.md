@@ -35,15 +35,15 @@
 
 ### AI Agent
 - [Pivot terminal functionality away from REST](https://github.com/szeyoong-low/canary/wiki/pivot-terminal-functionality-away-from-REST)
-- [Open-source models call tools](https://github.com/szeyoong-low/canary/wiki/Open--source-models-call-tools)
-- [Fault-tolerant agent orchestration](https://github.com/szeyoong-low/canary/wiki/Fault--tolerant-agent-orchestration)
+- [Open-source models call tools](https://github.com/szeyoong-low/canary/wiki/Open-source-models-call-tools)
+- [Fault-tolerant agent orchestration](https://github.com/szeyoong-low/canary/wiki/Fault-tolerant-agent-orchestration)
 
 ### Product & design
 - [Problem statement](https://github.com/szeyoong-low/canary/wiki/Problem-statement) (WIP)
 - [Organise content into reports](https://github.com/szeyoong-low/canary/wiki/Organise-content-into-reports)
 
 ### Frontend
-- [Backend for frontend single-page app](https://github.com/szeyoong-low/canary/wiki/Backend-for-frontend-single--page-app)
+- [Backend for frontend single-page app](https://github.com/szeyoong-low/canary/wiki/Backend-for-frontend-single-page-app)
 - [Edge delivery of static content](https://github.com/szeyoong-low/canary/wiki/Edge-delivery-of-static-content)
 - [Server state synchronisation using client cache](https://github.com/szeyoong-low/canary/wiki/Server-state-synchronisation-using-client-cache)
 
