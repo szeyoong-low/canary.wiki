@@ -56,6 +56,8 @@ Development environments should:
 ### Test against containerised stateful resources
 Stateful resources involving high setup overhead and/or costs (e.g. RDS databases) will be containerised and/or seeded. While I lose service-specific features and fidelity, it gives me isolation at the data layer that cannot be achieved by using resources shared across all development environments. This solves the problem of local development as well without needing to use remote resources or emulators like [LocalStack](https://www.localstack.cloud/localstack-for-aws).
 
+For now, I am using an [RDS database in development](https://github.com/szeyoong-low/canary/wiki/Managing-user-generated-content-with-a-database) as well.
+
 ### Build once and promote
 Artifacts (e.g. static bundles, container images) do not vary across environments, so ideally only tested ones reach production. Currently, Vercel and Railway deploy fresh builds to production. I will move towards immutable, environment-independent artifacts stored in a central repository and promoted through the CI/CD workflow.
 
@@ -74,6 +76,18 @@ To enable this promotion workflow, I will store build artifacts like frontend bu
 All environments will be housed under a single AWS account for simplicity of management and monitoring. Resources will be distinguished with environment tags and access will be managed with [Attribute-based access control](https://github.com/szeyoong-low/canary/wiki/Defending-against-common-vulnerabilities). I will also append a per-environment suffix (e.g. `development-pr-100`, `production`) in case AWS requires names that are unique globally/regionally/per-account.
 
 Admittedly, [account-per-environment](https://docs.aws.amazon.com/whitepapers/latest/organizing-your-aws-environment/organizing-your-aws-environment.html) is standard industry practice as it limits the blast radius of mistakes. However, it requires more overhead such as setting up an organisation. I will consider splitting production out once I have everything up and running, and it will be much easier.
+
+### Resource naming conventions
+Since AWS uses PascalCase, I will use kebab-case to distinguish defaults from custom resources.
+
+### Tagging
+- All resources will be tagged with their `function`: access-control, billing, compute, storage, logging, infrastructure-as-code.
+
+- Resources tied to deployments will be tagged with their `environment`: development (PR tagged separately), production, global, account
+
+- Tagging should be managed by the provider's default tags whenever applicable. For a start, I will add `managed_via = "terraform"` so drifts are easily identifiable. (Console-managed resources are tagged with `console`)
+
+This gives me full visibility of all resources using the Resource Groups & Tag Editor and enables [Attribute-based access control](https://github.com/szeyoong-low/canary/wiki/Automated-Infrastructure-as-Code-provisioning).
 
 ### Organising Terraform modules and workspaces
 - A HCP workspace can only hold one state file, so one workspace is needed per environment. All of them will be grouped under the same project. Workspaces are named after their environments and PRs associated (e.g. `development-pr-n` for development), and workspace names are to be passed as the `TF_WORKSPACE` environment variable.
@@ -122,7 +136,7 @@ Closing a PR whose infrastructure wasn't destroyed first makes this apply fail r
 
 The bootstrap workspace is managed through this so that its settings can be specified as code and it can be accorded deletion protection. However, its OIDC credentials should be managed through the console so that layer 0's functioning does not depend on layer 1 on top of it.
 
-> TODO: Inactivity
+> TODO: Inactivity auto-deletion
 
 ```mermaid
 flowchart LR
@@ -138,22 +152,22 @@ flowchart LR
 Additional quality-of-life improvements:
 - Branches should be deleted when PRs are closed
 
-- TODO: Skip building resources that are unchanged with `actions/cache`
+> TODO: Skip building resources that are unchanged with `actions/cache`
 
 #### Status reporting
 > TODO
 
 ### Protection against stack drifts
-Schedule Terraform plans against production that fire alerts if the plan is non-empty.
+> TODO: Schedule Terraform plans against production that fire alerts if the plan is non-empty.
 
 ### Static code analysis
 - **Frontend:** TypeScript compiler, ESLint, Prettier
 - **Backend:** Ruff format and lint
 - **Infrastructure:** Terraform format and validate, TFLint
-- **Actions:** YAML formatting and linting (TODO)
+- **Actions:** YAML formatting and linting
 
 - Check and fix these pre-emptively on the local machine as pre-commit and pre-push hooks to avoid wasteful remote CI/CD re-runs due to trivial failures.
 
-- These status checks should pass automatically if there are no changes since the last run (git diff check) or versus the base branch (path filter).
+> TODO: These status checks should pass automatically if there are no changes since the last run (git diff check) or versus the base branch (path filter).
 
 > TODO: Orchestrator that makes workflows depend on one another

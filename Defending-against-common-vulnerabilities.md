@@ -50,6 +50,8 @@ later starts with no access rather than inheriting the repository default.
 
 ## [Supply chain attacks](https://www.cloudflare.com/learning/security/what-is-a-supply-chain-attack/)
 ### Dependabot
+> Investigate [status check exemption issue](https://github.com/szeyoong-low/canary/issues/139)
+
 Version updates are [grouped by risk](https://docs.github.com/en/code-security/tutorials/secure-your-dependencies/optimizing-pr-creation-version-updates#prioritizing-meaningful-updates):
 
 - Minor + patch (semver means that they are backward-compatible)
@@ -82,17 +84,27 @@ I will manage the entries with Terraform. Of course, I'm not going to have secre
 
 [Secrets cost money](https://aws.amazon.com/secrets-manager/pricing/), but multiple key-value pairs can be stored in a single secret in JSON format. I will make every environment value a secret then. In this case, secrets will be dirt cheap. I will also delete the secrets of the development environments immediately. I will just leave encryption as AWS-managed.
 
+### Key separation and rotation
+- OpenRouter keys are rotated regularly
+- I keep development and production keys separate so that I can apply different cost guardrails and limit the impact of a single key being stolen.
+
 ## Infrastructure vulnerabilities
 ### [Checkov](https://docs.aws.amazon.com/prescriptive-guidance/latest/patterns/centralized-custom-checkov-scanning.html)
+> TODO
 
 ## Network vulnerabilities
 ### [Request smuggling](https://portswigger.net/web-security/request-smuggling)
 The load balancer rejects rather than forwards malformed headers which may be read differently by the backend server.
 
 ### Virtual private cloud
-> Link to backend and database deep dives
+- [Managing user generated content with a database](https://github.com/szeyoong-low/canary/wiki/Managing-user-generated-content-with-a-database)
+- [Containerised backend server](https://github.com/szeyoong-low/canary/wiki/Containerised-backend-server)
 
-### Authentication + rate limiting + user credits
+### Authentication
+[Identity and access management](https://github.com/szeyoong-low/canary/wiki/Identity-and-access-management)
+
+### Rate limiting
+Currently done as a rule on Cloudflare's WAF. Bar is set to 30 requests per minute.
 
 ### Distributed denial-of-service attacks and bot mitigation
 Cloudflare's Web Application Firewall rules take care of this for both the frontend and backend.
@@ -104,6 +116,13 @@ CI/CD runners in data centres cannot get pass Bot challenges. The only way out i
 When writing GitHub Actions, I naively interpolated externally-supplied variables into scripts. I later closed this vulnerability by passing them through intermediate environment variables so that they are treated as [literal strings](https://docs.github.com/en/actions/concepts/security/script-injections) instead of executable code.
 
 ## Prompt injection
+> TODO
+
+- Current mitigations: OpenRouter automatic censoring redact PII and prompt injection patterns
+
+- Prompt injection is not a serious security concern the tools are a limited set that do not effect anything risky and their inputs are validated with Pydantic. The results of tool calls are directly returned to users, so they do not return to the models as poisoned context.
+
+- Long prompts are truncated, which limits the sophistication of prompt injection attacks
 
 ## Future directions
 Security is worth a serious look sometime soon.

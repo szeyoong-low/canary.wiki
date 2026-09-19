@@ -1,4 +1,7 @@
 ## Design choices
+
+> Caveat: Most of the writing here are plans done before any code was written. The features and design choices described may differ from what is in production or may not be implemented yet. I have marked pending ones with `TODO` and tried to keep the documentation here updated to the best of my ability, but drift is inevitable.
+
 ### DevOps and platform engineering
 - [Trunk-based development](https://github.com/szeyoong-low/canary/wiki/Trunk-based-development)
 - [Manage AWS and Cloudflare with Terraform](https://github.com/szeyoong-low/canary/wiki/Manage-AWS-and-Cloudflare-with-Terraform)
@@ -21,7 +24,7 @@
 - [uv for Python dependency management](https://github.com/szeyoong-low/canary/wiki/uv-for-Python-dependency-management)
 - [Containerised backend server](https://github.com/szeyoong-low/canary/wiki/Containerised-backend-server)
 
-### Database, storage, and user management
+### Storage and user management
 - [Managing user generated content with a database](https://github.com/szeyoong-low/canary/wiki/Managing-user-generated-content-with-a-database)
 - [Identity and access management](https://github.com/szeyoong-low/canary/wiki/Identity-and-access-management)
 
@@ -33,12 +36,12 @@
 - [Parallel pipelines for different metrics](https://github.com/szeyoong-low/canary/wiki/Parallel-pipelines-for-different-metrics)
 - [Analysis functions as directed acyclic graph](https://github.com/szeyoong-low/canary/wiki/Analysis-functions-as-directed-acyclic-graph)
 
-### AI Agent
+### AI agent
 - [Pivot terminal functionality away from REST](https://github.com/szeyoong-low/canary/wiki/convert-terminal-functionality-into-agent-tools)
 - [Open-source models call tools](https://github.com/szeyoong-low/canary/wiki/Open-source-models-call-tools)
 - [Fault-tolerant agent orchestration](https://github.com/szeyoong-low/canary/wiki/Fault-tolerant-agent-orchestration)
 
-### Product and design
+### Product and UI/UX design
 - [Organise content into reports](https://github.com/szeyoong-low/canary/wiki/Organise-content-into-reports)
 
 ### Frontend

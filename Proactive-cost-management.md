@@ -23,10 +23,16 @@
 
 Offset against $200 of AWS credits.
 
+I'm paying for this with my internship allowance and prize money from my first-year awards.
+
+I know this is expensive (dollar-wise and time-wise - I spent more time managing infrastructure than shipping features), but I have no regrets. Everyone pays for experiences: a nice meal, a holiday, a theatre ticket. I paid for the privilege of using the same infrastructure that the biggest companies building the most important products out there use.
+
+I will most likely shut down the backend and database after the summer internship application season is over in March, otherwise I can't justify the expenditures of this project that doesn't generate revenues. I will also try to request extra credits to stave off the funding cliff.
+
 > TODO: need to check egress fees for VPC, public IP addresses. The nice thing about using Terraform is that an AI agent can help me debug and surface hidden billable items
 
 ## Proactive monitoring
-I set a [\$20 budget](https://stackoverflow.com/questions/67680601/whats-the-difference-between-alarm-budget-and-cloudwatch-alarms-billing) in the Billing and Cost Management console to provide me with alerts when actual or forecasted costs exceed it.
+I set a [\$60 budget](https://stackoverflow.com/questions/67680601/whats-the-difference-between-alarm-budget-and-cloudwatch-alarms-billing) in the Billing and Cost Management console to provide me with alerts when actual or forecasted costs exceed it.
 
 To ensure I'm on top of things as I experiment with various services, I also set up a [\$10 billing alert](https://aws.amazon.com/blogs/mt/setting-up-an-amazon-cloudwatch-billing-alarm-to-proactively-monitor-estimated-charges/) to my email using CloudWatch and Simple Notification Service.
 

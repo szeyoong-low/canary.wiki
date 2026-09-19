@@ -39,7 +39,7 @@ Fault tolerance is achieved by allowing the model to see errors and correct them
 ### Deprecation of existing REST API
 Once the agentic pipeline is ready, the path handlers will cease to be exposed as a REST API.
 
-- They should be tested using the unit test suite, not with visual inspection. 
+- They should be tested using the unit test suite. (A backdoor will still be available in development environments for smoke testing).
 - Eventually, individual charts and reports will be stored and retrieved as JSON blobs in a database. The frontend client will never call the existing path handlers directly.
 - This also affords me the freedom to change how charts are specified for the orchestrators, as these are now internal implementation details.
 

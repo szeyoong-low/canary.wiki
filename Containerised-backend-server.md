@@ -69,6 +69,8 @@ As discussed, I aim to always have a container running to avoid cold starts sinc
 As for the vCPU and memory, I will start with the lowest configuration possible (.25vCPU/512MiB) and crank up if performance is inadequate. This is a far cry from what I got with Railway (8vCPU/8GB), but I don't see any difference in performance (if anything, it feels faster now).
 
 ### Cold start mitigation
+> TODO
+
 Accordingly, cold starts aren't a major concern, though I will pick the following [tried-and-tested](https://aws.plainenglish.io/taming-cold-starts-on-aws-fargate-the-architecture-behind-sub-5-second-task-launches-622ebd73b051) low-hanging fruits:
 
 - Load container images lazily by indexing with Seekable OCI (which can halve cold start times)
@@ -133,6 +135,8 @@ The ECS task definition managed through Terraform should take a variable that is
 There is already a concurrency group guarding the production deployment workflow.
 
 ### Deployment status checks
+> TODO: Currently not done due to Cloudflare's Bot Fight mode blocking GitHub Actions runners
+
 For development environments, add a health check as a new job. Just check that a `status=200` is returned when curling `/health` through the development URL.
 
 For production, replace the automatic Railway deployment workflow with a new GitHub Action to do the same thing.
@@ -140,6 +144,8 @@ For production, replace the automatic Railway deployment workflow with a new Git
 Ongoing health checks are provided by the load balancer. [Don't confuse](https://www.reddit.com/r/aws/comments/lnmm2e/does_anyone_have_a_good_explanation_of_how_the/) the load balancer's check (which only decides where to route) with the ECS task definition's (notice a wedged task and replace it even after the load balancer has stopped sending it traffic). Note that the image [must have its own healthcheck](https://docs.aws.amazon.com/AmazonECS/latest/developerguide/healthcheck.html).
 
 ### Instant rollback
+> TODO
+
 Just point the service to a prior task definition revision by enabling the ECS deployment circuit breaker with rollback and making sure the ECR lifecycle policy can't expire the image.
 
 ## Teardown hazard

@@ -91,10 +91,9 @@ After the subject is resolved, the dependency resolver checks the database to fi
 I will read-then-write instead of unconditionally upserting. As written, provisioning a user sets the display name, but calling it on every request means a write per request, which creates a dead tuple each time and it makes every read path take a row lock. With our approach, `SELECT` on the unique index is cheap while the write happens on first login only.
 
 ### OAuth providers
-LinkedIn, Google, Microsoft, GitHub
-> How can we have unified identity? 
+Google, GitHub
 
-Google would need an OAuth client registered in the Google Cloud console first, because Auth0's shared development keys are rate limited and refuse to serve a custom domain.
+> TODO: Unified identity
 
 ### Bootstrapping
 The Auth0 provider authenticates with an M2M application that has the Management API grants. That app can't be created by Terraform because Terraform needs it to exist to run. I created it by hand in the Auth0 dashboard and stored the secrets as sensitive HCP workspace variables.
@@ -133,6 +132,8 @@ SEED_ENVIRONMENT="production" SEED_ADMIN_SUBJECT='<auth0|...>' \
 ```
 
 > TODO: Consider whether migration should be done like this too
+
+That being said, I deliberately do not seed reports. It is such an important regression test for the API endpoints and database to be working as expected.
 
 ### User experience
 The home page is both the login entry point and the callback landing page.

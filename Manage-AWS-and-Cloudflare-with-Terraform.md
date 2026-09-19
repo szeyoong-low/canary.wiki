@@ -50,7 +50,7 @@ I am absolutely fed up with these guys. No more next time.
 I'd considered using Upstash for caching, Clerk/Auth.js/BetterAuth for IAM, and Supabase/Neon for the database. I've had good experiences with some of them, but my experiences suggest that relying on flashy convenience merchants for reliability is just not sustainable. Not if you're building large-scale business-critical software that need SLA-level guarantees.
 
 ### Dexterity with technologies
-In [Food-4BigTots](https://github.com/szeyoong-low/Food-4BigTots), my biggest regret besides the crappy tech stack is my embarassing deployment setup. I thought hosting is just a simple last leg of a project. This cannot be further from the truth. It's why there are so many DevOps/platform/infrastructure/cloud engineers around. I ended up with little separation between the front and back end and a local sqlite database, and I chose the escape hatch of PythonAnywhere. This is a glorified localhost - a server I rented to dump my code into. It ended up becoming a nightmare to maintain and I never shipped features after launch.
+In [Food-4BigTots](https://github.com/szeyoong-low/Food-4BigTots), my biggest regret besides the crappy tech stack is my embarassing deployment setup. I thought hosting is just a simple last leg of a project. This cannot be further from the truth. It's why there are so many DevOps/platform/infrastructure/cloud engineers around. I ended up with little separation between the front and back end and a local sqlite database, and I chose the escape hatch of PythonAnywhere. This is a glorified localhost - a server I rented to dump my code into. It ended up becoming a nightmare to maintain and I never shipped features after launch. Even more embarassing is the fact that I paid for the "privilege" of having a custom domain attached. Cloudflare does it for free.
 
 I realised from my experiences that my dependence on particular tools and vendors is a reflection of my general discomfort with web technologies and poor grasp of the first principles behind them. I just put things together and hoped that they will work their magic. Convenience is more like a crutch. Through this project, I've already broken through many of these abstraction layers, including by not using frontend meta-frameworks and containerising the backend myself. It's time for the big [Ah Boys to Men](https://www.imdb.com/title/tt2525596/) moment in my developer journey.
 
@@ -61,7 +61,7 @@ Instead of grinding Leetcode, I've applied my knowledge of data structures and a
 I realised that there are three things that separate the best developers from good ones:
 1. Product savvy: know how to tease out customer pains, use the right technology to meet their needs, and know how to navigate the associated trade-offs. A [heat-seeking missile for pain](https://outlierspath.com/2025/04/08/heat-seeking-missile-for-pain/).
 2. Ambition: incredible code velocity, a knack for tackling insanely hard, novel, complex problems, and ready to push the boundaries of the cutting edge
-3. Fully in command of their work: able to build unquestionably accurate, highly available and fault tolerant, secure, cost effective, performant, scalable, and maintainable production systems. Hacking something together is easy, making things that lasts is hard.
+3. Fully in command of their work: able to build unquestionably accurate, highly available and fault tolerant, secure, cost effective, performant, scalable, and maintainable production systems. Hacking something together is easy, making things that lasts is hard. I call this "bulge bracket software engineering".
 
 To achieve the third, I need to reclaim my control over infrastructure and managing low-level details like networking.
 
@@ -69,10 +69,10 @@ To achieve the third, I need to reclaim my control over infrastructure and manag
 With all services housed within a [Virtual Private Cloud](https://github.com/szeyoong-low/canary/wiki/Setting-up-a-virtual-private-cloud), sensitive resources like storage and databases no longer need to be exposed to the internet.
 
 ### Trade-off: Cost and convenience
-I'm writing this after enduring the pain of migrating my frontend and backend. Yes, I'll be paying some $30 a month and spending more time managing infrastructure than shipping features, but I have no regrets. Everyone pays for experiences: a nice meal, a holiday, a theatre ticket. I paid for the privilege of using the same infrastructure that the biggest companies building the most important products out there use.
+[Proactive cost management](https://github.com/szeyoong-low/canary/wiki/Proactive-cost-management)
 
 ## Migration to AWS
-When I started using AWS at my internship, I was surprised by how comprehensive AWS's solutions are. There is a service for every need I have, and I can depend on enterprise-grade reliability instead of some hotshot PaaS provider that "moves fast and breaks things".
+When I started using AWS at my internship, I was surprised by how comprehensive AWS's solutions are. There is a service for every need I have, and I can depend on enterprise-grade reliability instead of some hotshot PaaS managed cloud provider that "moves fast and breaks things".
 
 I will migrate the project before building out the frontend user experience as delaying this will incur technical debt once more services are added.
 
@@ -95,15 +95,3 @@ Let's just say I would dread having even more Python in my codebase. I will, in 
 - I could run inference on Bedrock, but I would rather take advantage of whichever provider gives me the best deal.
 
 - Honestly, LangGraph doesn't give me a whole lot besides a convenient interface. The graph's nodes can be built using AWS Lambda functions and assembled as a Step Function (there would be minimal code differences!). I also don't need a FastAPI app, API Gateway will do. But this will require a major pivot away from a single containerised backend app.
-
-### Resource naming conventions
-Since AWS uses PascalCase, I will use kebab-case to distinguish defaults from custom resources.
-
-### Tagging
-- All resources will be tagged with their `function`: access-control, billing, compute, storage, logging, infrastructure-as-code.
-
-- Resources tied to deployments will be tagged with their `environment`: development (PR tagged separately), production, global, account
-
-- Tagging should be managed by the provider's default tags whenever applicable. For a start, I will add `managed_via = "terraform"` so drifts are easily identifiable. (Console-managed resources are tagged with `console`)
-
-This gives me full visibility of all resources using the Resource Groups & Tag Editor and enables [Attribute-based access control](https://github.com/szeyoong-low/canary/wiki/Automated-Infrastructure-as-Code-provisioning).

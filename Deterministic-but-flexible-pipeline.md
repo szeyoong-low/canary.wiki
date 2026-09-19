@@ -6,6 +6,8 @@ Just like in real-world financial terminals, a fixed set of analysis and display
 - Since different metric groups can share the same analysis functions, they are implemented as general and modular tools to maximise scalability.
 - Other components of the pipeline should receive inputs according to interfaces as much as possible so that they do grow linearly with the types of metrics supported.
 
+> Note: most of the framework described here has been superseded by [Analysis functions as directed acyclic graph](https://github.com/szeyoong-low/canary/wiki/Analysis-functions-as-directed-acyclic-graph). Nonetheless, it lays out design principles that are carried over.
+
 ## Context
 ### Outline of backend architecture
 The backend is a GET-only REST API only accessed by the frontend. It uses incoming HTTP requests to fetch data from an external data source before manipulating it and returning a chart config.

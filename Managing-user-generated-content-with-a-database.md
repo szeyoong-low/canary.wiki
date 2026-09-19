@@ -253,7 +253,7 @@ These are just a collection of SQL `ALTER TABLE` scripts, managed analogously to
 Every database write command should be logged by the backend.
 
 ### Admin console
-Since the database is in a private subnet, it is necessary to have a console.
+> TODO: Since the database is in a private subnet, it is necessary to have a console.
 
 ### Optimistic locking to guard concurrent edits
 > This will be rolled out later
