@@ -28,14 +28,12 @@ I will manage log groups through Terraform rather than through ECS task definiti
 
 Ingestion dominates the bill.
 
-### Alternative considered: S3
-
-### Alternative considered: Database
-[Cost effectiveness](https://aws.amazon.com/cloudwatch/pricing/)
-[text](https://aws.amazon.com/rds/postgresql/pricing/)
+> TODO: explain why not S3 or database
 
 ## Performance logging
+> TODO
 - Container cold starts
 - Data fetch times, data processing times, transit times
 - Token costs, TTFT
-[CloudWatch Container Insights](https://docs.aws.amazon.com/AmazonCloudWatch/latest/monitoring/ContainerInsights.html)
+
+> TODO: [CloudWatch Container Insights](https://docs.aws.amazon.com/AmazonCloudWatch/latest/monitoring/ContainerInsights.html)
