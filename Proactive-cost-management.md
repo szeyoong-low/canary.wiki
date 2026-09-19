@@ -9,16 +9,19 @@
 | Cloudflare | Frontend Web Application Firewall, DDoS protection, bot mitigation | [Free tier](https://www.cloudflare.com/plans/#application-services) | $0 | - |
 | Cloudflare | Frontend and backend reverse proxying | [Free tier](https://www.cloudflare.com/plans/#application-services) | $0 | - |
 | Hashicorp | HCP Terraform | [Free tier](https://www.hashicorp.com/en/pricing) | $0 | - |
-| AWS | Elastic Container Registry | [Variable](https://aws.amazon.com/ecr/pricing/) | $? | [Stringent lifecycle policy, cut image size aggressively](https://github.com/szeyoong-low/canary/wiki/Containerised-backend-server) |
-| AWS | Fargate | [Fixed cost](https://aws.amazon.com/fargate/pricing/) | $? | [Use spot instances, scale based on traffic and time](https://github.com/szeyoong-low/canary/wiki/Containerised-backend-server) |
-| AWS | Application Load Balancer | [Fixed cost](https://aws.amazon.com/elasticloadbalancing/pricing/) | $? | [Migrate to Lambda](https://github.com/szeyoong-low/canary/wiki/Containerised-backend-server) |
-| AWS | Secrets Manager | [Var](https://aws.amazon.com/secrets-manager/pricing/) | $? | [All secrets in one JSON, purge development secrets immediately when PR is closed](https://github.com/szeyoong-low/canary/wiki/Defending-against-common-vulnerabilities) |
-| AWS | CloudWatch | [Free tier](https://aws.amazon.com/cloudwatch/pricing/) | $? | ? |
-| AWS | Relational Database Service | [Var](https://aws.amazon.com/rds/postgresql/pricing/?pg=pr&loc=3) | $? | ? |
-| Okta | Auth0 | [Free](https://auth0.com/pricing) | $0 | - |
+| AWS | Elastic Container Registry | [Variable](https://aws.amazon.com/ecr/pricing/): 500 MB per month of storage free for one year for private repositories, $0.10 per GB storage, $0.09 per GB egress | ~$0 (3 x 200MiB images, ~1 pull/day) | [Stringent lifecycle policy, cut image size aggressively](https://github.com/szeyoong-low/canary/wiki/Containerised-backend-server) |
+| AWS | Fargate | [Variable](https://aws.amazon.com/fargate/pricing/): $0.04656 per vCPU per hour, $0.00511 per GB RAM per hour (Linux x86) | $10 (0.25 vCPU, 512 GB RAM, 1 always running instance) | [Use spot instances, scale based on traffic and time of day, use Arm Linux](https://github.com/szeyoong-low/canary/wiki/Containerised-backend-server) |
+| AWS | Application Load Balancer | [Variable](https://aws.amazon.com/elasticloadbalancing/pricing/): $0.02646 per Application Load Balancer-hour, $0.0084 per LCU-hour, $0.0059 per hour per Trust Store Associated with Application Load Balancer when using Mutual TLS | $25 (base + unknown traffic volume) | [Migrate to Lambda](https://github.com/szeyoong-low/canary/wiki/Containerised-backend-server) |
+| AWS | Secrets Manager | [Variable](https://aws.amazon.com/secrets-manager/pricing/): $0.40 per secret per month, $0.05 per 10,000 API calls | $1 (2 secrets, ~100 API calls) | [All secrets in one JSON, purge development secrets immediately when PR is closed](https://github.com/szeyoong-low/canary/wiki/Defending-against-common-vulnerabilities) |
+| AWS | Relational Database Service | [Variable](https://aws.amazon.com/rds/postgresql/pricing/?pg=pr&loc=3): $0.018/hour provisioned (db.t4g.micro), $0.133 per GB-month, min. 20 GiB (General Purpose SSD (gp3)), free I/O below 3,000 IOPS and 125 MB/s throughput, free backups up to 100% of provisioned capacity | $15 (1 always running instance, 20GiB storage, 1 backup) | [Single-AZ deployment, scale down at night, store user-generated data in database instead of object stores](https://github.com/szeyoong-low/canary/wiki/Managing-user-generated-content-with-a-database) |
+| AWS | CloudWatch | [Free tier](https://aws.amazon.com/cloudwatch/pricing/) | $0 | - |
+| Okta | Auth0 | [Free tier](https://auth0.com/pricing) | $0 | - |
+| OpenRouter | qwen3-235b-a22b-2507:exacto | [Variable](https://openrouter.ai/qwen/qwen3-235b-a22b-2507): $0.0875 / $0.35 per 1M | $5 (guess) | KV caching of tools and system prompt |
 | Financial Modelling Prep | API access | [Monthly subscription (Basic)](https://site.financialmodelingprep.com/developer/docs/pricing) | $29 | $19 for an annual plan |
 | Claude | Coding agent | [Monthly subscription (Pro)](https://claude.com/pricing) | $20 | $17 for an annual plan, or switch to [Cursor](https://cursor.com/pricing) (same price montly, $16 monthly) or [OpenCode](https://opencode.ai/) |
-| **Total** | | | **$x** | |
+| **Total** | | | **$105** | |
+
+Offset against $200 of AWS credits.
 
 > TODO: need to check egress fees for VPC, public IP addresses. The nice thing about using Terraform is that an AI agent can help me debug and surface hidden billable items
 
