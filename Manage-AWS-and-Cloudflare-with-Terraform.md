@@ -106,4 +106,4 @@ Since AWS uses PascalCase, I will use kebab-case to distinguish defaults from cu
 
 - Tagging should be managed by the provider's default tags whenever applicable. For a start, I will add `managed_via = "terraform"` so drifts are easily identifiable. (Console-managed resources are tagged with `console`)
 
-This gives me full visibility of all resources using the Resource Groups & Tag Editor and enables [Attribute-based access control](https://github.com/szeyoong-low/canary/wiki/Automated-infrastructure-as-code-DevOps).
+This gives me full visibility of all resources using the Resource Groups & Tag Editor and enables [Attribute-based access control](https://github.com/szeyoong-low/canary/wiki/Automated-Infrastructure-as-Code-provisioning).

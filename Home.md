@@ -1,12 +1,12 @@
 ## Design choices
-### DevOps
+### DevOps and platform engineering
 - [Trunk-based development](https://github.com/szeyoong-low/canary/wiki/Trunk-based-development)
-- [Automated infrastructure-as-code DevOps](https://github.com/szeyoong-low/canary/wiki/Automated-infrastructure-as-code-DevOps)
-
-### Infrastructure & networking
 - [Manage AWS and Cloudflare with Terraform](https://github.com/szeyoong-low/canary/wiki/Manage-AWS-and-Cloudflare-with-Terraform)
-- [Setting up a virtual private cloud](https://github.com/szeyoong-low/canary/wiki/Setting-up-a-virtual-private-cloud)
+- [Automated Infrastructure-as-Code provisioning](https://github.com/szeyoong-low/canary/wiki/Automated-Infrastructure-as-Code-provisioning)
 - [Proactive cost management](https://github.com/szeyoong-low/canary/wiki/Proactive-cost-management)
+
+# Networking
+- [Setting up a virtual private cloud](https://github.com/szeyoong-low/canary/wiki/Setting-up-a-virtual-private-cloud)
 
 ### Performance optimisation
 - [Observability and performance monitoring](https://github.com/szeyoong-low/canary/wiki/Observability-and-performance-monitoring)
@@ -14,7 +14,6 @@
 
 ### Security
 - [Defending against common vulnerabilities](https://github.com/szeyoong-low/canary/wiki/Defending-against-common-vulnerabilities)
-- [Fair use limits](https://github.com/szeyoong-low/canary/wiki/Fair-use-limits) (WIP)
 
 ### Backend
 - [FastAPI as backend framework](https://github.com/szeyoong-low/canary/wiki/FastAPI-as-backend-framework)

@@ -5,7 +5,7 @@
 - IP address allocation will be mirrored
 
 ## Context
-- One production environment, N ephemeral development environments: [Automated infrastructure-as-code DevOps](https://github.com/szeyoong-low/canary/wiki/Automated-infrastructure-as-code-DevOps)
+- One production environment, N ephemeral development environments: [Automated Infrastructure-as-Code provisioning](https://github.com/szeyoong-low/canary/wiki/Automated-Infrastructure-as-Code-provisioning)
 
 ## Reasoning
 ### Dedicated VPCs: one for production, one for each PR
@@ -29,7 +29,7 @@ As such, I will not consider multi-region deployments.
 ### High availability within budget
 I will set up subnets in two Availability Zones in the interest of high availability (and because Application Load Balancers on AWS require enabling at least two AZs). As far as possible, I will build in robust fault tolerance.
 
-However, network topology is free but resources aren't. Expensive resources like the RDS database will only be deployed to one AZ to avoid doubling production deployment costs. This is the same reason why I shunned a [permanent staging environment](https://github.com/szeyoong-low/canary/wiki/Automated-infrastructure-as-code-DevOps). High availability is a simple config change later.
+However, network topology is free but resources aren't. Expensive resources like the RDS database will only be deployed to one AZ to avoid doubling production deployment costs. This is the same reason why I shunned a [permanent staging environment](https://github.com/szeyoong-low/canary/wiki/Automated-Infrastructure-as-Code-provisioning). High availability is a simple config change later.
 
 ### Subnets and IP allocation
 Each availability zone will have:
