@@ -1,3 +1,10 @@
+> Note: most of the framework described here has been superseded by [Analysis functions as directed acyclic graph](https://github.com/szeyoong-low/canary/wiki/Analysis-functions-as-directed-acyclic-graph). Nonetheless, it lays out design principles that are carried over.
+
+Read the following for deep dives into specific supporting decisions.
+- [Wide data shape as default](https://github.com/szeyoong-low/canary/wiki/Wide-data-shape-as-default)
+- [Loaders specific to external data sources](https://github.com/szeyoong-low/canary/wiki/Loaders-specific-to-external-data-sources)
+- [Parallel pipelines for different metrics](https://github.com/szeyoong-low/canary/wiki/Parallel-pipelines-for-different-metrics)
+
 ## Decision
 Just like in real-world financial terminals, a fixed set of analysis and display functions can be applied to any of the data available (if it makes sense).
 
@@ -6,11 +13,9 @@ Just like in real-world financial terminals, a fixed set of analysis and display
 - Since different metric groups can share the same analysis functions, they are implemented as general and modular tools to maximise scalability.
 - Other components of the pipeline should receive inputs according to interfaces as much as possible so that they do grow linearly with the types of metrics supported.
 
-> Note: most of the framework described here has been superseded by [Analysis functions as directed acyclic graph](https://github.com/szeyoong-low/canary/wiki/Analysis-functions-as-directed-acyclic-graph). Nonetheless, it lays out design principles that are carried over.
-
 ## Context
 ### Outline of backend architecture
-The backend is a GET-only REST API only accessed by the frontend. It uses incoming HTTP requests to fetch data from an external data source before manipulating it and returning a chart config.
+The backend is a GET-only API only accessed by the frontend. It uses incoming HTTP requests to fetch data from an external data source before manipulating it and returning a chart config.
 
 See [previous iterations of pipeline](https://github.com/szeyoong-low/canary/wiki/Previous-iterations-of-pipeline) for a deep dive of the design process.
 

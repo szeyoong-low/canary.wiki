@@ -1,3 +1,5 @@
+This article is about DevOps/platform engineering. - [Defending against common vulnerabilities](https://github.com/szeyoong-low/canary/wiki/Defending-against-common-vulnerabilities) covers SecOps.
+
 ## Context
 The current DevOps workflow relies heavily on [abstractions provided by PaaS providers](https://github.com/szeyoong-low/canary/wiki/Manage-AWS-and-Cloudflare-with-Terraform). After deciding to [migrate to AWS](https://github.com/szeyoong-low/canary/wiki/Manage-AWS-and-Cloudflare-with-Terraform), I had to take on DevOps myself. Instead of a quick and dirty migration, I want to take this as an opportunity to shore up the robustness and automation my DevOps workflow. Moving forward, the benchmark is not what those PaaS guys can do - rather, it is my project's needs.
 

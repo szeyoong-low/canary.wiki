@@ -1,3 +1,7 @@
+Read about tool calling:
+- [Convert terminal functionality into agent tools](https://github.com/szeyoong-low/canary/wiki/convert-terminal-functionality-into-agent-tools)
+- [Open-source models call tools](https://github.com/szeyoong-low/canary/wiki/Open-source-models-call-tools)
+
 ## Decision
 - Use LangGraph to orchestrate the agent workflow
 

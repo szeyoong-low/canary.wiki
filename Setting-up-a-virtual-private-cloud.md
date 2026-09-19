@@ -1,3 +1,7 @@
+To read about the infrastructure hosted on this VPC, visit:
+- [Containerised backend server](https://github.com/szeyoong-low/canary/wiki/Containerised-backend-server)
+- [Managing user generated content with a database](https://github.com/szeyoong-low/canary/wiki/Managing-user-generated-content-with-a-database)
+
 ## Decision
 - VPCs will be dedicated to a single environment
 - All deployments will be limited to a single region (London)

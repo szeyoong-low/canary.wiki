@@ -1,3 +1,5 @@
+Read [Observability and performance monitoring](https://github.com/szeyoong-low/canary/wiki/Observability-and-performance-monitoring) about how logs are maintained.
+
 ## Escalation of privileges
 ### Principle of least privilege - Identity and Access Management user groups
 The first thing I did is to set up [IAM users](https://medium.com/@saivaraprasadb/stop-being-a-noob-the-real-way-to-set-up-your-aws-account-without-breaking-everything-2d8ce9579c17) and get off the root user account. I created an admin account group and a developer account group, the former with `AdministratorAccess` permissions and the latter with no permissions attached so that I can zero-base the privileges accorded to it.

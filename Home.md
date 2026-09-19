@@ -37,7 +37,7 @@
 - [Analysis functions as directed acyclic graph](https://github.com/szeyoong-low/canary/wiki/Analysis-functions-as-directed-acyclic-graph)
 
 ### AI agent
-- [Pivot terminal functionality away from REST](https://github.com/szeyoong-low/canary/wiki/convert-terminal-functionality-into-agent-tools)
+- [Convert terminal functionality into agent tools](https://github.com/szeyoong-low/canary/wiki/convert-terminal-functionality-into-agent-tools)
 - [Open-source models call tools](https://github.com/szeyoong-low/canary/wiki/Open-source-models-call-tools)
 - [Fault-tolerant agent orchestration](https://github.com/szeyoong-low/canary/wiki/Fault-tolerant-agent-orchestration)
 

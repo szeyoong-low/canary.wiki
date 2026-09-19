@@ -1,8 +1,10 @@
+This article supersedes [Deterministic but flexible pipeline](https://github.com/szeyoong-low/canary/wiki/Deterministic-but-flexible-pipeline) yet carries over key principles from it.
+
 ## Decision
 Move the specification of analysis functions from linear composition to directed acyclic graphs.
 
 ## Context
-With the [conversion of terminal functionality into agent tools](https://github.com/szeyoong-low/canary/wiki/convert-terminal-functionality-into-agent-tools) completed, the data pipeline will no longer be exposed as a REST API. This affords me the freedom to change its interface as I see fit.
+With the [conversion of terminal functionality into agent tools](https://github.com/szeyoong-low/canary/wiki/convert-terminal-functionality-into-agent-tools) completed, the data pipeline will no longer be exposed as API endpoints. This affords me the freedom to change its interface as I see fit.
 
 [Deterministic but flexible pipeline](https://github.com/szeyoong-low/canary/wiki/Deterministic-but-flexible-pipeline) requires that analysis functions be composed linearly. This simplicity is helpful for initial developmentof the pipeline and AI agent, but presented severe limitations on what charts can be supported.
 
@@ -122,6 +124,6 @@ For example, whether ratio pertains to a single entitiy or all entities depends 
     - We still want to reuse modular models like `DateRange` without nesting them
     - We still want a grab bag of arguments so that arguments don't need to be passed to the loaders or analysis functions that need them individually. This would be a nightmare for something like `MarketCompositionFilters`.
 
-- The existing REST endpoints can be preserved, but they now pass all arguments as a JSON body using POST
+- The existing API endpoints can be preserved, but they now pass all arguments as a JSON body using POST
 
 - By implementing base metrics as analysis functions with `analysis=""`, we no longer need to weed them out. They must be named explicitly with a `BaseMetric` so that dependency referencing is strictly based on column names.

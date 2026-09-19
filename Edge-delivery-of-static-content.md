@@ -1,3 +1,5 @@
+Read about interactions with the backend: [Server state synchronisation using client cache](https://github.com/szeyoong-low/canary/wiki/Server-state-synchronisation-using-client-cache)
+
 ## Decisions
 - Manage DNS records through Terraform
 - Continue using Cloudflare's DNS, CDN, and reverse proxying

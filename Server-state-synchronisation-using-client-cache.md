@@ -30,7 +30,7 @@ Note that datasets for rendering are already embedded within the chart config. T
 ### Sidebar
 > TODO: Show the last 10 reports accessed by the authenticated user
 
-## Supporting REST CRUD endpoints
+## Supporting REST API CRUD endpoints
 ```
 /reports POST - new report with a placeholder title, make the creator an owner (granted by system), return its UUID
 

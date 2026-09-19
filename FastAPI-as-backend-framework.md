@@ -1,3 +1,5 @@
+Read about alternative architectures considered at [Containerised backend server](https://github.com/szeyoong-low/canary/wiki/Containerised-backend-server).
+
 ## Decision
 Use FastAPI as the backend framework instead of Django.
 

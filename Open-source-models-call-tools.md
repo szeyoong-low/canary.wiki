@@ -1,9 +1,11 @@
+Read about tool design at [Convert terminal functionality into agent tools](https://github.com/szeyoong-low/canary/wiki/convert-terminal-functionality-into-agent-tools).
+
 ## Decision
 - Use a managed inference server to run an open source AI model on a separately hosted GPU service
 - The model calls the existing backend as native tools
 
 ## Context
-I have a working FastAPI REST backend that supports two endpoints. One produces series-based charts, the other produces hierarchical charts.
+I have a working FastAPI backend that supports two endpoints. One produces series-based charts, the other produces hierarchical charts.
 
 The frontend client currently sends a HTTP request to this backend and receives a JSON chart configuration (which includes the dataset).
 
@@ -22,7 +24,7 @@ Having the frontend as just a thin client keeps the backend portable, as per the
 ### Use the current pipeline as a tool
 As discussed in [Deterministic but flexible pipeline](https://github.com/szeyoong-low/canary/wiki/Deterministic-but-flexible-pipeline), AI should only be the orchestrator which turns prompts into parameters for the backend. All downstream operations are deterministic.
 
-The only group of tools the model needs to call is what is currently the FastAPI path handlers, which are REST API endpoints. It does not make sense to get an agent to call the helper functions (i.e. transformations, chart serialisation) as ["ports and adapters"](https://medium.com/@alexdorand/port-and-adaptor-pattern-part-1-af267e4725d8). The current Python functions are better at orchestration as helper function dispatch is deterministic (based only on the inputs) and the pattern for each metric group is highly customised and fixed. The best role for the model is to extract "what to analyse", "how to analyse", "how to display", and any specific arguments needed.
+The only group of tools the model needs to call is what is currently the FastAPI path handlers, which are API endpoints. It does not make sense to get an agent to call the helper functions (i.e. transformations, chart serialisation) as ["ports and adapters"](https://medium.com/@alexdorand/port-and-adaptor-pattern-part-1-af267e4725d8). The current Python functions are better at orchestration as helper function dispatch is deterministic (based only on the inputs) and the pattern for each metric group is highly customised and fixed. The best role for the model is to extract "what to analyse", "how to analyse", "how to display", and any specific arguments needed.
 
 It is clear that the backend path handlers need to be modified for tool calls without changing the existing logic. [Convert terminal functionality into agent tools](https://github.com/szeyoong-low/canary/wiki/convert-terminal-functionality-into-agent-tools) gives more details.
 

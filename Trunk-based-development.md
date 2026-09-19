@@ -1,3 +1,5 @@
+Read [Automated Infrastructure-as-Code provisioning](https://github.com/szeyoong-low/canary/wiki/Automated-Infrastructure-as-Code-provisioning) to see how I use this DevOps workflow to provision infrastructure.
+
 ## Decision
 - Adopt [trunk-based development](https://www.atlassian.com/continuous-delivery/continuous-integration/trunk-based-development) implemented with [GitHub Flow](https://docs.github.com/en/get-started/using-github/github-flow)
 - Use GitHub's "Require linear history" branch protection rule to disable merge commits on `main`

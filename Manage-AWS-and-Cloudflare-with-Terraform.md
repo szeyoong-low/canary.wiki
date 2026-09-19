@@ -1,3 +1,13 @@
+To read about implementation details, visit:
+- [Automated Infrastructure-as-Code provisioning](https://github.com/szeyoong-low/canary/wiki/Automated-Infrastructure-as-Code-provisioning)
+- [Proactive cost management](https://github.com/szeyoong-low/canary/wiki/Proactive-cost-management)
+- [Setting up a virtual private cloud](https://github.com/szeyoong-low/canary/wiki/Setting-up-a-virtual-private-cloud)
+- [Defending against common vulnerabilities](https://github.com/szeyoong-low/canary/wiki/Defending-against-common-vulnerabilities)
+- [Containerised backend server](https://github.com/szeyoong-low/canary/wiki/Containerised-backend-server)
+- [Managing user generated content with a database](https://github.com/szeyoong-low/canary/wiki/Managing-user-generated-content-with-a-database)
+- [Identity and access management](https://github.com/szeyoong-low/canary/wiki/Identity-and-access-management)
+- [FastAPI as backend framework](https://github.com/szeyoong-low/canary/wiki/FastAPI-as-backend-framework)
+
 ## Decision
 Bring the entire tech stack deployment onto a unified AWS platform managed with Terraform.
 

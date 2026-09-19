@@ -1,8 +1,8 @@
+This article is focused on the database. Read [part 2](https://github.com/szeyoong-low/canary/wiki/Identity-and-access-management) for details on the authentication and authorisation processes.
+
 ## Context
 - My app is currently completely stateless. It is no more than a wrapper for piped cURLs
 - My vision is to provide a [report-like experience](https://github.com/szeyoong-low/canary/wiki/Organise-content-into-reports) for users. This requires implementing [authentication and authorisation](https://github.com/szeyoong-low/canary/issues/7).
-
-This article is focused on the database. Read [part 2](https://github.com/szeyoong-low/canary/wiki/Identity-and-access-management) for details on the authentication and authorisation processes.
 
 ## Database for metadata and user-generated content
 ### ER diagram

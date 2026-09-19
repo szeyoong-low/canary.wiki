@@ -1,3 +1,7 @@
+Read about implementation details:
+- [Edge delivery of static content](https://github.com/szeyoong-low/canary/wiki/Edge-delivery-of-static-content)
+- [Server state synchronisation using client cache](https://github.com/szeyoong-low/canary/wiki/Server-state-synchronisation-using-client-cache)
+
 ## Decision
 - Build the frontend as a Single Page Application (SPA)
 - Use a "backend for frontend" architecture
