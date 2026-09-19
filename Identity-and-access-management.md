@@ -5,7 +5,7 @@ This article is focused on the authentication and authorisation processes. Read 
 - My vision is to provide a [report-like experience](https://github.com/szeyoong-low/canary/wiki/Organise-content-into-reports) for users. This requires implementing [authentication and authorisation](https://github.com/szeyoong-low/canary/issues/7).
 
 ## Managed over self-hosted auth
-[BetterAuth] allows me to self-host auth conveniently, but the catch is that it's a TypeScript library (why?!). There are no good equivalents for Python and I'd rather not hand-roll it as auth is a massive security surface that is largely a solved problem.
+[BetterAuth](https://better-auth.com/) allows me to self-host auth conveniently, but the catch is that it's a TypeScript library (why?!). There are no good equivalents for Python and I'd rather not hand-roll it as auth is a massive security surface that is largely a solved problem.
 
 ### Alternative considered: Cognito
 AWS's [Cognito](https://aws.amazon.com/cognito/) has two issues:
