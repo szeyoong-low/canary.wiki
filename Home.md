@@ -5,12 +5,13 @@
 - [Automated Infrastructure-as-Code provisioning](https://github.com/szeyoong-low/canary/wiki/Automated-Infrastructure-as-Code-provisioning)
 - [Proactive cost management](https://github.com/szeyoong-low/canary/wiki/Proactive-cost-management)
 
-# Networking
+### Networking
 - [Setting up a virtual private cloud](https://github.com/szeyoong-low/canary/wiki/Setting-up-a-virtual-private-cloud)
 
 ### Performance optimisation
 - [Observability and performance monitoring](https://github.com/szeyoong-low/canary/wiki/Observability-and-performance-monitoring)
-- [Caching optimisations across the stack](https://github.com/szeyoong-low/canary/wiki/Caching-optimisations-across-the-stack) (WIP)
+
+> Already implemented, writeup coming soon: KV caching
 
 ### Security
 - [Defending against common vulnerabilities](https://github.com/szeyoong-low/canary/wiki/Defending-against-common-vulnerabilities)
@@ -20,7 +21,7 @@
 - [uv for Python dependency management](https://github.com/szeyoong-low/canary/wiki/uv-for-Python-dependency-management)
 - [Containerised backend server](https://github.com/szeyoong-low/canary/wiki/Containerised-backend-server)
 
-### Database, storage, identity and access management
+### Database, storage, and user management
 - [Managing user generated content with a database](https://github.com/szeyoong-low/canary/wiki/Managing-user-generated-content-with-a-database)
 - [Identity and access management](https://github.com/szeyoong-low/canary/wiki/Identity-and-access-management)
 
@@ -33,19 +34,14 @@
 - [Analysis functions as directed acyclic graph](https://github.com/szeyoong-low/canary/wiki/Analysis-functions-as-directed-acyclic-graph)
 
 ### AI Agent
-- [Pivot terminal functionality away from REST](https://github.com/szeyoong-low/canary/wiki/pivot-terminal-functionality-away-from-REST)
+- [Pivot terminal functionality away from REST](https://github.com/szeyoong-low/canary/wiki/convert-terminal-functionality-into-agent-tools)
 - [Open-source models call tools](https://github.com/szeyoong-low/canary/wiki/Open-source-models-call-tools)
 - [Fault-tolerant agent orchestration](https://github.com/szeyoong-low/canary/wiki/Fault-tolerant-agent-orchestration)
 
-### Product & design
-- [Problem statement](https://github.com/szeyoong-low/canary/wiki/Problem-statement) (WIP)
+### Product and design
 - [Organise content into reports](https://github.com/szeyoong-low/canary/wiki/Organise-content-into-reports)
 
 ### Frontend
 - [Backend for frontend single-page app](https://github.com/szeyoong-low/canary/wiki/Backend-for-frontend-single-page-app)
 - [Edge delivery of static content](https://github.com/szeyoong-low/canary/wiki/Edge-delivery-of-static-content)
 - [Server state synchronisation using client cache](https://github.com/szeyoong-low/canary/wiki/Server-state-synchronisation-using-client-cache)
-
-### Reflections
-- [Growth as an engineer](https://github.com/szeyoong-low/canary/wiki/Growth-as-an-engineer) (WIP)
-- [The path forward](https://github.com/szeyoong-low/canary/wiki/The-path-forward) (WIP)

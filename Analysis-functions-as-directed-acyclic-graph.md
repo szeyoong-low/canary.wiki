@@ -2,7 +2,7 @@
 Move the specification of analysis functions from linear composition to directed acyclic graphs.
 
 ## Context
-With the [Pivot backend away from REST](https://github.com/szeyoong-low/canary/wiki/pivot-terminal-functionality-away-from-REST) completed, the data pipeline will no longer be exposed as a REST API. This affords me the freedom to change its interface as I see fit.
+With the [conversion of terminal functionality into agent tools](https://github.com/szeyoong-low/canary/wiki/convert-terminal-functionality-into-agent-tools) completed, the data pipeline will no longer be exposed as a REST API. This affords me the freedom to change its interface as I see fit.
 
 [Deterministic but flexible pipeline](https://github.com/szeyoong-low/canary/wiki/Deterministic-but-flexible-pipeline) requires that analysis functions be composed linearly. This simplicity is helpful for initial developmentof the pipeline and AI agent, but presented severe limitations on what charts can be supported.
 
@@ -19,7 +19,7 @@ The essence of the backend's data analysis work is composable column operations,
 - **Gap to leader:** an individual transformation that takes an individual and aggregate transformation as arguments - post-merge
 - **Rank:** an individual transformation post-merge
 
-Furthermore, if two analysis functions share the same parameters, we are forced to [pass them the same arguments](https://github.com/szeyoong-low/canary/wiki/pivot-terminal-functionality-away-from-REST) as every argument is passed in the bag of keyword arguments.
+Furthermore, if two analysis functions share the same parameters, we are forced to [pass them the same arguments](https://github.com/szeyoong-low/canary/wiki/convert-terminal-functionality-into-agent-tools) as every argument is passed in the bag of keyword arguments.
 
 ## Standardise terminology
 - "Analysis function" is now the favoured term. No more use of "transformation" moving forward.
