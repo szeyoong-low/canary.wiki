@@ -37,3 +37,7 @@ I set a [\$60 budget](https://stackoverflow.com/questions/67680601/whats-the-dif
 To ensure I'm on top of things as I experiment with various services, I also set up a [\$10 billing alert](https://aws.amazon.com/blogs/mt/setting-up-an-amazon-cloudwatch-billing-alarm-to-proactively-monitor-estimated-charges/) to my email using CloudWatch and Simple Notification Service.
 
 > TODO: These numbers are to be adjusted based on actual usage. I may merge the two by customising the budget configuration down the line.
+
+## Renewals
+- Claude: every 15th day of the month
+- FMP: every 7th day of the month
