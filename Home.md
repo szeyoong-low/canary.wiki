@@ -1,5 +1,7 @@
 ## Design choices
 
+> Canary has been deprecated: read [here](https://github.com/szeyoong-low/canary/wiki/Deprecation) to learn more.
+
 > Caveat: Most of the writing here are plans done before any code was written. The features and design choices described may differ from what is in production or may not be implemented yet. I have marked pending ones with `TODO` and tried to keep the documentation here updated to the best of my ability, but drift is inevitable.
 
 > Note: The documentation here is a work in progress. Some sections may not have been fully fleshed out or stress tested.
