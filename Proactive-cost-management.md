@@ -21,15 +21,26 @@
 | Claude | Coding agent | [Monthly subscription (Pro)](https://claude.com/pricing) | $20 | $17 for an annual plan, or switch to [Cursor](https://cursor.com/pricing) (same price montly, $16 monthly) or [OpenCode](https://opencode.ai/) |
 | **Total** | | | **$105** | |
 
+Add to that the annual cost of registering the domain with NameCheap for $6.18.
+
+> Note: I forgot to include the cost of public IPv4 addresses.
+> TODO: compare this with the actual bills. The estimated total is accurate, but I have yet to examine the breakdown by service.
+
 Offset against $200 of AWS credits.
 
 I'm paying for this with my internship allowance and prize money from my first-year awards.
 
 I know this is expensive (dollar-wise and time-wise - I spent more time managing infrastructure than shipping features), but I have no regrets. Everyone pays for experiences: a nice meal, a holiday, a theatre ticket. I paid for the privilege of using the same infrastructure that the biggest companies building the most important products out there use.
 
-I will most likely shut down the backend and database after the summer internship application season is over in March, otherwise I can't justify the expenditures of this project that doesn't generate revenues. I will also try to request extra credits to stave off the funding cliff.
+I [shut down](https://github.com/szeyoong-low/canary/wiki/Deprecation) the backend and database after the summer internship application season is over (which turned out to be in November, right before falling off the cost cliff), otherwise I can't justify the expenditures of this project that doesn't generate revenue.
 
 > TODO: need to check egress fees for VPC, public IP addresses. The nice thing about using Terraform is that an AI agent can help me debug and surface hidden billable items
+
+## Final amount paid: ~$150
+- FMP: 5 x $29
+- AWS: 0 (all offset by credits)
+- OpenRouter: negligible
+- NameCheap: $6
 
 ## Proactive monitoring
 I set a [\$60 budget](https://stackoverflow.com/questions/67680601/whats-the-difference-between-alarm-budget-and-cloudwatch-alarms-billing) in the Billing and Cost Management console to provide me with alerts when actual or forecasted costs exceed it.
@@ -41,3 +52,6 @@ To ensure I'm on top of things as I experiment with various services, I also set
 ## Renewals
 - Claude: every 15th day of the month
 - FMP: every 7th day of the month
+- AWS: every 2nd day of the month
+- NameCheap: 29th June
+- OpenRouter: Pay-as-you-go
